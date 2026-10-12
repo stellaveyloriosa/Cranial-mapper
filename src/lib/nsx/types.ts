@@ -1,0 +1,81 @@
+export type SensorId = 1 | 2 | 3;
+export const SENSOR_IDS: SensorId[] = [1, 2, 3];
+export type Axis = "ax" | "ay" | "az" | "res";
+export const AXES: { id: Axis; label: string }[] = [
+  { id: "ax", label: "X" },
+  { id: "ay", label: "Y" },
+  { id: "az", label: "Z" },
+  { id: "res", label: "Resultant" },
+];
+
+/** One raw sample. Acceleration stored in g exactly as received (raw, never modified). */
+export interface Sample {
+  t: number; // ms from acquisition stream
+  s: SensorId;
+  ax: number;
+  ay: number;
+  az: number;
+}
+
+export type DataSource = "live" | "imported" | "demo";
+
+/** One step of a stepped-sine excitation, associated to response interval. */
+export interface SweepStep {
+  requestedHz: number;
+  actualHz: number | null; // only if reported by hardware / user-verified
+  tStartMs: number;
+  tEndMs: number;
+  verified: boolean; // excitation confirmed by firmware or documented by operator
+}
+
+export interface Calibration {
+  timestamp: string;
+  offsets: Record<SensorId, { ax: number; ay: number; az: number }>;
+  method: string;
+  orientationNotes: string;
+  applied: boolean;
+}
+
+export interface Experiment {
+  id: string;
+  title: string;
+  createdAt: string;
+  acqStart: string | null;
+  acqEnd: string | null;
+  objective: string;
+  sensorLabels: Record<SensorId, string>;
+  source: DataSource;
+  nominalRateHz: number;
+  excitationHz: number | null;
+  excitationWaveform: string;
+  notes: string;
+  quality: "unknown" | "good" | "warning" | "invalid";
+  sweepSteps: SweepStep[];
+  decayStartMs: number | null;
+  calibration: Calibration | null;
+  processingLog: { at: string; op: string; settings: Record<string, unknown> }[];
+}
+
+export interface Settings {
+  baud: number;
+  delimiter: string;
+  columns: string; // e.g. "t,id,ax,ay,az"
+  inputUnit: "g" | "ms2";
+  displayUnit: "g" | "ms2";
+  nominalRateHz: number;
+  windowSec: number;
+  fftSize: number;
+  windowFn: "hamming" | "hann" | "rect";
+  peakThreshold: number; // fraction of max (0-1)
+  fMin: number;
+  fMax: number;
+  filter: { type: "none" | "lowpass" | "highpass" | "movingavg"; cutoffHz: number; taps: number };
+  baseline: "none" | "mean" | "linear";
+  msiPair: [SensorId, SensorId];
+  msiMetric: "rms" | "peak";
+  referenceSensor: SensorId;
+  sensorLabels: Record<SensorId, string>;
+  satLimitG: number;
+}
+
+export const G = 9.80665;
