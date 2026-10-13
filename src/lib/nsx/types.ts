@@ -76,6 +76,7 @@ export interface Settings {
   referenceSensor: SensorId;
   sensorLabels: Record<SensorId, string>;
   satLimitG: number;
+  sensorPositions: Record<SensorId, string>;
 }
 
 export const G = 9.80665;
