@@ -4,28 +4,13 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/*
- * Design system definition.
- *
- * The @theme inline block maps CSS custom properties to Tailwind utility
- * classes (e.g. --color-primary -> bg-primary, text-primary).
- *
- * The :root and .dark blocks define the actual color values using oklch.
- * All colors MUST use oklch format.
- *
- * To add a new semantic color:
- * 1. Add the variable to :root (light value) and .dark (dark value)
- * 2. Register it in @theme inline as --color-<name>: var(--<name>)
- */
-
 @theme inline {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
-  --radius-4xl: calc(var(--radius) + 16px);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -45,12 +30,14 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-ring-offset-background: var(--background);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
+  --color-sensor-1: var(--sensor-1);
+  --color-sensor-2: var(--sensor-2);
+  --color-sensor-3: var(--sensor-3);
+  --color-analysis: var(--analysis);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-demo: var(--demo);
+  --color-panel-border: var(--panel-border);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -63,82 +50,69 @@
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
+  --background: oklch(0.975 0.004 250);
+  --foreground: oklch(0.24 0.06 262);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
+  --card-foreground: oklch(0.24 0.06 262);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.704 0.04 256.788);
-}
-
-.dark {
-  --background: oklch(0.129 0.042 264.695);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.208 0.042 265.755);
-  --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
-  --secondary: oklch(0.279 0.041 260.031);
-  --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(0.279 0.041 260.031);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
-  --accent-foreground: oklch(0.984 0.003 247.858);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.208 0.042 265.755);
-  --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.279 0.041 260.031);
-  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.551 0.027 264.364);
+  --popover-foreground: oklch(0.24 0.06 262);
+  --primary: oklch(0.3 0.08 262);
+  --primary-foreground: oklch(0.98 0.005 250);
+  --secondary: oklch(0.955 0.008 250);
+  --secondary-foreground: oklch(0.3 0.08 262);
+  --muted: oklch(0.955 0.008 250);
+  --muted-foreground: oklch(0.52 0.03 258);
+  --accent: oklch(0.95 0.025 205);
+  --accent-foreground: oklch(0.3 0.08 262);
+  --destructive: oklch(0.58 0.22 27);
+  --destructive-foreground: oklch(0.98 0 0);
+  --border: oklch(0.91 0.012 252);
+  --panel-border: oklch(0.78 0.04 245);
+  --input: oklch(0.89 0.014 252);
+  --ring: oklch(0.65 0.12 210);
+  --sensor-1: oklch(0.68 0.13 215);
+  --sensor-2: oklch(0.62 0.12 175);
+  --sensor-3: oklch(0.6 0.16 255);
+  --analysis: oklch(0.55 0.2 295);
+  --success: oklch(0.6 0.14 160);
+  --warning: oklch(0.72 0.15 70);
+  --demo: oklch(0.7 0.17 50);
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.3 0.06 262);
+  --sidebar-primary: oklch(0.3 0.08 262);
+  --sidebar-primary-foreground: oklch(0.98 0 0);
+  --sidebar-accent: oklch(0.955 0.012 230);
+  --sidebar-accent-foreground: oklch(0.24 0.06 262);
+  --sidebar-border: oklch(0.91 0.012 252);
+  --sidebar-ring: oklch(0.65 0.12 210);
 }
 
 @layer base {
-  * {
-    border-color: var(--color-border);
-  }
+  * { border-color: var(--color-border); }
+  body { background-color: var(--color-background); color: var(--color-foreground); font-family: var(--font-sans); font-size: 14px; }
+}
 
-  body {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
-  }
+@layer components {
+  .panel { @apply rounded-xl border bg-card p-4 shadow-[0_1px_2px_oklch(0.3_0.05_260/0.04)]; }
+  .panel-title { @apply text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground; }
+  .metric { @apply font-mono text-xl font-semibold tabular-nums text-foreground; }
+  .field { @apply h-8 rounded-md border border-input bg-card px-2 text-sm outline-none focus:ring-2 focus:ring-ring/40; }
+  .lbl { @apply flex flex-col gap-1 text-[11px] font-medium text-muted-foreground; }
+  .btn { @apply inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-secondary disabled:pointer-events-none disabled:opacity-40; }
+  .btn-primary { @apply border-primary bg-primary text-primary-foreground hover:bg-primary/90; }
+  .btn-danger { @apply border-destructive/40 text-destructive hover:bg-destructive/10; }
+  .tag { @apply inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider; }
+  .tag-live { @apply border-success/40 bg-success/10 text-success; }
+  .tag-imported { @apply border-sensor-3/40 bg-sensor-3/10 text-sensor-3; }
+  .tag-demo { @apply border-demo bg-demo/15 text-demo; }
+  .tag-warn { @apply border-warning/50 bg-warning/10 text-warning; }
+  .tag-bad { @apply border-destructive/40 bg-destructive/10 text-destructive; }
+  .tag-muted { @apply bg-muted text-muted-foreground; }
+  .notice { @apply rounded-lg border border-warning/40 bg-warning/5 px-3 py-2 text-xs text-foreground; }
+  .notice-info { @apply rounded-lg border border-sensor-1/30 bg-accent px-3 py-2 text-xs text-foreground; }
+  .tbl { @apply w-full text-xs; }
+  .tbl th { @apply border-b px-2 py-1.5 text-left font-semibold text-muted-foreground; }
+  .tbl td { @apply border-b px-2 py-1.5 font-mono tabular-nums; }
+  .params-strip { @apply grid grid-cols-2 overflow-hidden rounded-lg border border-panel-border bg-card md:grid-cols-3 xl:grid-cols-6; }
+  .param-cell { @apply flex flex-col gap-1.5 border-panel-border p-3 text-left transition-colors hover:bg-accent/60 xl:border-r xl:last:border-r-0; }
 }

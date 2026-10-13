@@ -22,6 +22,7 @@ export const defaultSettings: Settings = {
   referenceSensor: 1,
   sensorLabels: { 1: "Sensor 1", 2: "Sensor 2", 3: "Sensor 3" },
   satLimitG: 1.99,
+  sensorPositions: { 1: "left-temporal", 2: "right-temporal", 3: "occipital" },
 };
 
 export interface LogEntry { at: string; level: "info" | "warn" | "error"; msg: string }
