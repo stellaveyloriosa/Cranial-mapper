@@ -10,11 +10,35 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ExperimentsRouteImport } from './routes/experiments'
+import { Route as HardwareRouteImport } from './routes/hardware'
+import { Route as LiveRouteImport } from './routes/live'
+import { Route as ProcessingRouteImport } from './routes/processing'
 import { Route as ParametersParamRouteImport } from './routes/parameters.$param'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExperimentsRoute = ExperimentsRouteImport.update({
+  id: '/experiments',
+  path: '/experiments',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HardwareRoute = HardwareRouteImport.update({
+  id: '/hardware',
+  path: '/hardware',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LiveRoute = LiveRouteImport.update({
+  id: '/live',
+  path: '/live',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProcessingRoute = ProcessingRouteImport.update({
+  id: '/processing',
+  path: '/processing',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ParametersParamRoute = ParametersParamRouteImport.update({
@@ -25,27 +49,62 @@ const ParametersParamRoute = ParametersParamRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/experiments': typeof ExperimentsRoute
+  '/hardware': typeof HardwareRoute
+  '/live': typeof LiveRoute
+  '/processing': typeof ProcessingRoute
   '/parameters/$param': typeof ParametersParamRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/experiments': typeof ExperimentsRoute
+  '/hardware': typeof HardwareRoute
+  '/live': typeof LiveRoute
+  '/processing': typeof ProcessingRoute
   '/parameters/$param': typeof ParametersParamRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/experiments': typeof ExperimentsRoute
+  '/hardware': typeof HardwareRoute
+  '/live': typeof LiveRoute
+  '/processing': typeof ProcessingRoute
   '/parameters/$param': typeof ParametersParamRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/parameters/$param'
+  fullPaths:
+    | '/'
+    | '/experiments'
+    | '/hardware'
+    | '/live'
+    | '/processing'
+    | '/parameters/$param'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/parameters/$param'
-  id: '__root__' | '/' | '/parameters/$param'
+  to:
+    | '/'
+    | '/experiments'
+    | '/hardware'
+    | '/live'
+    | '/processing'
+    | '/parameters/$param'
+  id:
+    | '__root__'
+    | '/'
+    | '/experiments'
+    | '/hardware'
+    | '/live'
+    | '/processing'
+    | '/parameters/$param'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ExperimentsRoute: typeof ExperimentsRoute
+  HardwareRoute: typeof HardwareRoute
+  LiveRoute: typeof LiveRoute
+  ProcessingRoute: typeof ProcessingRoute
   ParametersParamRoute: typeof ParametersParamRoute
 }
 
@@ -56,6 +115,34 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/experiments': {
+      id: '/experiments'
+      path: '/experiments'
+      fullPath: '/experiments'
+      preLoaderRoute: typeof ExperimentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hardware': {
+      id: '/hardware'
+      path: '/hardware'
+      fullPath: '/hardware'
+      preLoaderRoute: typeof HardwareRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/live': {
+      id: '/live'
+      path: '/live'
+      fullPath: '/live'
+      preLoaderRoute: typeof LiveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/processing': {
+      id: '/processing'
+      path: '/processing'
+      fullPath: '/processing'
+      preLoaderRoute: typeof ProcessingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/parameters/$param': {
@@ -70,6 +157,10 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ExperimentsRoute: ExperimentsRoute,
+  HardwareRoute: HardwareRoute,
+  LiveRoute: LiveRoute,
+  ProcessingRoute: ProcessingRoute,
   ParametersParamRoute: ParametersParamRoute,
 }
 export const routeTree = rootRouteImport
