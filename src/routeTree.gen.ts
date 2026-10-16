@@ -13,7 +13,10 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ExperimentsRouteImport } from './routes/experiments'
 import { Route as HardwareRouteImport } from './routes/hardware'
 import { Route as LiveRouteImport } from './routes/live'
+import { Route as MapRouteImport } from './routes/map'
 import { Route as ProcessingRouteImport } from './routes/processing'
+import { Route as ResonanceRouteImport } from './routes/resonance'
+import { Route as SweepRouteImport } from './routes/sweep'
 import { Route as ParametersParamRouteImport } from './routes/parameters.$param'
 
 const IndexRoute = IndexRouteImport.update({
@@ -36,9 +39,24 @@ const LiveRoute = LiveRouteImport.update({
   path: '/live',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MapRoute = MapRouteImport.update({
+  id: '/map',
+  path: '/map',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProcessingRoute = ProcessingRouteImport.update({
   id: '/processing',
   path: '/processing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResonanceRoute = ResonanceRouteImport.update({
+  id: '/resonance',
+  path: '/resonance',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SweepRoute = SweepRouteImport.update({
+  id: '/sweep',
+  path: '/sweep',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ParametersParamRoute = ParametersParamRouteImport.update({
@@ -52,7 +70,10 @@ export interface FileRoutesByFullPath {
   '/experiments': typeof ExperimentsRoute
   '/hardware': typeof HardwareRoute
   '/live': typeof LiveRoute
+  '/map': typeof MapRoute
   '/processing': typeof ProcessingRoute
+  '/resonance': typeof ResonanceRoute
+  '/sweep': typeof SweepRoute
   '/parameters/$param': typeof ParametersParamRoute
 }
 export interface FileRoutesByTo {
@@ -60,7 +81,10 @@ export interface FileRoutesByTo {
   '/experiments': typeof ExperimentsRoute
   '/hardware': typeof HardwareRoute
   '/live': typeof LiveRoute
+  '/map': typeof MapRoute
   '/processing': typeof ProcessingRoute
+  '/resonance': typeof ResonanceRoute
+  '/sweep': typeof SweepRoute
   '/parameters/$param': typeof ParametersParamRoute
 }
 export interface FileRoutesById {
@@ -69,7 +93,10 @@ export interface FileRoutesById {
   '/experiments': typeof ExperimentsRoute
   '/hardware': typeof HardwareRoute
   '/live': typeof LiveRoute
+  '/map': typeof MapRoute
   '/processing': typeof ProcessingRoute
+  '/resonance': typeof ResonanceRoute
+  '/sweep': typeof SweepRoute
   '/parameters/$param': typeof ParametersParamRoute
 }
 export interface FileRouteTypes {
@@ -79,7 +106,10 @@ export interface FileRouteTypes {
     | '/experiments'
     | '/hardware'
     | '/live'
+    | '/map'
     | '/processing'
+    | '/resonance'
+    | '/sweep'
     | '/parameters/$param'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -87,7 +117,10 @@ export interface FileRouteTypes {
     | '/experiments'
     | '/hardware'
     | '/live'
+    | '/map'
     | '/processing'
+    | '/resonance'
+    | '/sweep'
     | '/parameters/$param'
   id:
     | '__root__'
@@ -95,7 +128,10 @@ export interface FileRouteTypes {
     | '/experiments'
     | '/hardware'
     | '/live'
+    | '/map'
     | '/processing'
+    | '/resonance'
+    | '/sweep'
     | '/parameters/$param'
   fileRoutesById: FileRoutesById
 }
@@ -104,7 +140,10 @@ export interface RootRouteChildren {
   ExperimentsRoute: typeof ExperimentsRoute
   HardwareRoute: typeof HardwareRoute
   LiveRoute: typeof LiveRoute
+  MapRoute: typeof MapRoute
   ProcessingRoute: typeof ProcessingRoute
+  ResonanceRoute: typeof ResonanceRoute
+  SweepRoute: typeof SweepRoute
   ParametersParamRoute: typeof ParametersParamRoute
 }
 
@@ -138,11 +177,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LiveRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/map': {
+      id: '/map'
+      path: '/map'
+      fullPath: '/map'
+      preLoaderRoute: typeof MapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/processing': {
       id: '/processing'
       path: '/processing'
       fullPath: '/processing'
       preLoaderRoute: typeof ProcessingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/resonance': {
+      id: '/resonance'
+      path: '/resonance'
+      fullPath: '/resonance'
+      preLoaderRoute: typeof ResonanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sweep': {
+      id: '/sweep'
+      path: '/sweep'
+      fullPath: '/sweep'
+      preLoaderRoute: typeof SweepRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/parameters/$param': {
@@ -160,7 +220,10 @@ const rootRouteChildren: RootRouteChildren = {
   ExperimentsRoute: ExperimentsRoute,
   HardwareRoute: HardwareRoute,
   LiveRoute: LiveRoute,
+  MapRoute: MapRoute,
   ProcessingRoute: ProcessingRoute,
+  ResonanceRoute: ResonanceRoute,
+  SweepRoute: SweepRoute,
   ParametersParamRoute: ParametersParamRoute,
 }
 export const routeTree = rootRouteImport
