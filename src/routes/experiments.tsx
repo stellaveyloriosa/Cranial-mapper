@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Page, Panel, SourceTag, Empty } from "@/components/nsx/ui";
 import { ImportCsvButton, DemoButton } from "@/components/nsx/DataActions";
 import { head } from "@/lib/nsx/head";
-import { deleteExperiment, duplicateExperiment, newExperiment, openExperiment, saveExperiment, set, useNsx } from "@/lib/nsx/store";
+import { deleteExperiment, duplicateExperiment, newExperiment, openExperiment, saveExperiment, set, setActive, useNsx } from "@/lib/nsx/store";
 import { dbLoadDataset } from "@/lib/nsx/db";
 import { download, fname, rawCsv } from "@/lib/nsx/io";
 import { datasetSpan } from "@/lib/nsx/analysis";
@@ -28,7 +28,7 @@ function Experiments() {
   };
   return (
     <Page title="Experiments" subtitle="Experiments and datasets are stored in this browser (IndexedDB) and survive page refreshes." actions={<>
-      <button className="btn btn-primary" onClick={() => set({ experiment: newExperiment({ source: s.source ?? "live" }) })}>Create experiment</button><ImportCsvButton /><DemoButton /></>}>
+      <button className="btn btn-primary" disabled={s.acquiring} onClick={() => setActive(newExperiment({ source: "live" }), [], "live")}>Create experiment</button><ImportCsvButton /><DemoButton /></>}>
       <Panel title="Active experiment" right={e && <><SourceTag source={s.source} /><button className="btn btn-primary" disabled={s.acquiring} onClick={async () => { try { await saveExperiment({ ...e, quality: e.quality }); toast.success("Saved"); } catch (er) { toast.error((er as Error).message); } }}>Save experiment</button><Link to="/hardware" className="btn">Acquisition controls</Link></>}>
         {!e ? <Empty title="No active experiment">Create one, import a CSV or open a saved experiment.</Empty> : (
           <div className="grid gap-3 md:grid-cols-3">

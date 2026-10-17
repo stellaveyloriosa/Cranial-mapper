@@ -28,7 +28,7 @@ function Hardware() {
       {sr.error && <div className="notice border-destructive/40">{sr.error}</div>}
       <Panel title="ESP32 USB serial" right={<>
         <label className="lbl">Baud rate<select className="field" value={s.settings.baud} disabled={sr.connected} onChange={(e) => updateSettings({ baud: +e.target.value })}>{[9600, 57600, 115200, 230400, 460800, 921600].map((b) => <option key={b}>{b}</option>)}</select></label>
-        {!sr.connected ? <button className="btn btn-primary" disabled={!sr.supported} onClick={run(connect)}>Select port & connect ESP32</button> : <button className="btn btn-danger" onClick={run(disconnect)}>Disconnect (release port)</button>}
+        {!sr.connected ? <Button variant="outline" size="sm" className="btn btn-primary" disabled={!sr.supported} onClick={run(connect)}>Select port & connect ESP32</Button> : <Button variant="outline" size="sm" className="btn btn-danger" onClick={run(disconnect)}>Disconnect (release port)</Button>}
       </>}>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
           <Metric label="Status" value={sr.connected ? "Connected" : "Disconnected"} hint={sr.portLabel} />
@@ -51,10 +51,10 @@ function Hardware() {
         </Panel>
         <Panel title="Acquisition">
           <div className="flex flex-wrap gap-2">
-            <button className="btn btn-primary" disabled={!sr.connected || s.acquiring} onClick={run(startAcquisition)}>Start acquisition</button>
-            <button className="btn" disabled={!s.acquiring} onClick={() => pauseAcquisition(!s.paused)}>{s.paused ? "Resume" : "Pause"}</button>
-            <button className="btn" disabled={!s.acquiring} onClick={stopAcquisition}>Stop</button>
-            <button className="btn" disabled={s.acquiring || !s.experiment || !s.samples.length} onClick={run(async () => { await saveExperiment(); toast.success("Experiment saved"); })}>Save experiment</button>
+            <Button variant="outline" size="sm" className="btn btn-primary" disabled={!sr.connected || s.acquiring} onClick={run(startAcquisition)}>Start acquisition</Button>
+            <Button variant="outline" size="sm" className="btn" disabled={!s.acquiring} onClick={() => pauseAcquisition(!s.paused)}>{s.paused ? "Resume" : "Pause"}</Button>
+            <Button variant="outline" size="sm" className="btn" disabled={!s.acquiring} onClick={stopAcquisition}>Stop</Button>
+            <Button variant="outline" size="sm" className="btn" disabled={s.acquiring || !s.experiment || !s.samples.length} onClick={run(async () => { await saveExperiment(); toast.success("Experiment saved"); })}>Save experiment</Button>
           </div>
           <div className="mt-3 text-xs text-muted-foreground">{s.acquiring ? `Recording ${s.experiment?.id}: ${s.samples.length} samples` : `Dataset: ${s.samples.length} samples`}</div>
         </Panel>

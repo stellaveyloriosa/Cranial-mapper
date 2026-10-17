@@ -18,7 +18,7 @@ function SettingsPage() {
   const meas = sensors.find((s) => isFinite(s.fs))?.fs;
   const num = (k: keyof Settings) => (e: React.ChangeEvent<HTMLInputElement>) => updateSettings({ [k]: +e.target.value } as Partial<Settings>);
   return (
-    <Page title="Settings" subtitle="Stored in this browser." actions={<button className="btn btn-danger" onClick={() => updateSettings(defaultSettings)}>Reset to defaults</button>}>
+    <Page title="Settings" subtitle="Stored in this browser." actions={<Button variant="outline" size="sm" className="btn btn-danger" disabled={state.serial.connected} onClick={() => updateSettings(defaultSettings)}>Reset to defaults</Button>}>
       <Panel title="Serial protocol">
         <fieldset disabled={state.serial.connected} className="flex flex-wrap gap-3 disabled:opacity-60">
           <label className="lbl">Baud<input className="field w-28" type="number" value={st.baud} onChange={num("baud")} /></label>

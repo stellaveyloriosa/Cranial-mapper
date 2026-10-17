@@ -55,18 +55,18 @@ export function analyseDataset(samples: Sample[], st: Settings, axis: Axis, labe
 }
 
 /** Active dataset: saved/acquired samples, otherwise the live preview buffer. */
-export function useActiveData() {
+export function useActiveData(mode: "active" | "stream" = "active") {
   const s = useNsx();
-  const usingPreview = !s.experiment && s.serial.connected && s.preview.length > 0;
+  const usingPreview = s.serial.connected && (mode === "stream" || !s.experiment);
   const samples = usingPreview ? s.preview : s.samples;
   const source = usingPreview ? "live" : s.source;
   return { samples, source, usingPreview, state: s };
 }
 
-export function useAnalysis(axis: Axis = "res") {
-  const { samples, source, usingPreview, state } = useActiveData();
-  const labels = state.experiment?.sensorLabels ?? state.settings.sensorLabels;
-  const cal = state.experiment?.calibration;
+export function useAnalysis(axis: Axis = "res", mode: "active" | "stream" = "active") {
+  const { samples, source, usingPreview, state } = useActiveData(mode);
+  const labels = (usingPreview ? undefined : state.experiment?.sensorLabels) ?? state.settings.sensorLabels;
+  const cal = usingPreview ? undefined : state.experiment?.calibration;
   const offsets = cal?.applied ? cal.offsets : undefined;
   const sensors = useMemo(
     () => analyseDataset(samples, state.settings, axis, labels, offsets),
