@@ -3,16 +3,15 @@ import { toast } from "sonner";
 import { FlaskConical, Upload } from "lucide-react";
 import { demoSamples, parseCsv } from "@/lib/nsx/io";
 import { get, log, newExperiment, setActive } from "@/lib/nsx/store";
-import { G } from "@/lib/nsx/types";
+
 
 export function ImportCsvButton() {
   const ref = useRef<HTMLInputElement>(null);
   const onFile = async (f: File) => {
-    const { samples, errors, unit } = parseCsv(await f.text());
+    const { samples, errors, unit } = parseCsv(await f.text(), get().settings);
     if (!samples.length) { toast.error(errors[0] ?? "No valid rows"); return; }
-    const scaled = unit === "ms2" ? samples.map((s) => ({ ...s, ax: s.ax / G, ay: s.ay / G, az: s.az / G })) : samples;
     const exp = newExperiment({ title: f.name.replace(/\.csv$/i, ""), source: "imported", notes: `Imported from ${f.name}. Unit detected: ${unit === "unknown" ? "not stated — assumed g" : unit}. ${errors.length} rejected rows.` });
-    setActive(exp, scaled, "imported");
+    setActive(exp, samples, "imported");
     errors.forEach((e) => log("warn", `CSV: ${e}`));
     toast.success(`Imported ${samples.length} samples${errors.length ? `, ${errors.length} rows rejected` : ""}. Save the experiment to keep it.`);
   };

@@ -179,7 +179,7 @@ export function measuredRate(t: number[]) {
 }
 
 export function sensorSeries(samples: Sample[], s: SensorId) {
-  return samples.filter((x) => x.s === s);
+  return samples.filter((x) => x.sensorId === s);
 }
 
 export interface QualityReport {
@@ -194,16 +194,16 @@ export interface QualityReport {
 }
 export function quality(series: Sample[], satG: number): QualityReport {
   let duplicates = 0, nonMonotonic = 0, invalid = 0, gaps = 0, saturated = 0;
-  const t = series.map((x) => x.t);
+  const t = series.map((x) => x.timestamp);
   const fs = measuredRate(t);
   const expected = 1000 / fs;
   const dts: number[] = [];
   for (let i = 0; i < series.length; i++) {
     const x = series[i];
-    if (![x.ax, x.ay, x.az, x.t].every(isFinite)) invalid++;
+    if (![x.ax, x.ay, x.az, x.timestamp].every(isFinite)) invalid++;
     if (Math.abs(x.ax) >= satG || Math.abs(x.ay) >= satG || Math.abs(x.az) >= satG) saturated++;
     if (i > 0) {
-      const dt = x.t - series[i - 1].t;
+      const dt = x.timestamp - series[i - 1].timestamp;
       if (dt === 0) duplicates++;
       else if (dt < 0) nonMonotonic++;
       else {
@@ -219,7 +219,7 @@ export function quality(series: Sample[], satG: number): QualityReport {
 
 /** Processed signal pipeline: raw (g) -> baseline -> filter -> display unit. Returns new arrays; raw untouched. */
 export function processSeries(series: Sample[], axis: Axis, st: Settings, fs: number, offsets?: { ax: number; ay: number; az: number }) {
-  const t = series.map((x) => x.t);
+  const t = series.map((x) => x.timestamp);
   const raw = series.map((x) => {
     if (!offsets) return axisValue(x, axis);
     const c = { ...x, ax: x.ax - offsets.ax, ay: x.ay - offsets.ay, az: x.az - offsets.az };
@@ -233,7 +233,7 @@ export function processSeries(series: Sample[], axis: Axis, st: Settings, fs: nu
 /** Stepped-sine frequency response: RMS of baseline-removed response in each documented steady-state interval. */
 export function frequencyResponse(series: Sample[], axis: Axis, steps: SweepStep[], nyquist: number) {
   return steps.map((st) => {
-    const seg = series.filter((x) => x.t >= st.tStartMs && x.t <= st.tEndMs).map((x) => axisValue(x, axis));
+    const seg = series.filter((x) => x.timestamp >= st.tStartMs && x.timestamp <= st.tEndMs).map((x) => axisValue(x, axis));
     const m = mean(seg);
     const r = rms(seg.map((v) => v - m));
     const f = st.actualHz ?? st.requestedHz;

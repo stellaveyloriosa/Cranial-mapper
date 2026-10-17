@@ -25,8 +25,8 @@ export interface SensorAnalysis {
 
 export function analyseDataset(samples: Sample[], st: Settings, axis: Axis, labels: Record<SensorId, string>, offsets?: Partial<Record<SensorId, { ax: number; ay: number; az: number }>>): SensorAnalysis[] {
   return SENSOR_IDS.map((id) => {
-    const series = samples.filter((x) => x.s === id);
-    const fs = measuredRate(series.map((x) => x.t));
+    const series = samples.filter((x) => x.sensorId === id);
+    const fs = measuredRate(series.map((x) => x.timestamp));
     const q = quality(series, st.satLimitG);
     const pr = processSeries(series, axis, st, fs, offsets?.[id]);
     const u = st.displayUnit;
@@ -57,7 +57,7 @@ export function analyseDataset(samples: Sample[], st: Settings, axis: Axis, labe
 /** Active dataset: saved/acquired samples, otherwise the live preview buffer. */
 export function useActiveData() {
   const s = useNsx();
-  const usingPreview = s.samples.length === 0 && s.preview.length > 0;
+  const usingPreview = !s.experiment && s.serial.connected && s.preview.length > 0;
   const samples = usingPreview ? s.preview : s.samples;
   const source = usingPreview ? "live" : s.source;
   return { samples, source, usingPreview, state: s };
@@ -79,7 +79,7 @@ export function useAnalysis(axis: Axis = "res") {
 export function datasetSpan(samples: Sample[]) {
   if (!samples.length) return null;
   let a = Infinity, b = -Infinity;
-  for (const x of samples) { if (x.t < a) a = x.t; if (x.t > b) b = x.t; }
+  for (const x of samples) { if (x.timestamp < a) a = x.timestamp; if (x.timestamp > b) b = x.timestamp; }
   return { startMs: a, endMs: b, durS: (b - a) / 1000 };
 }
 
