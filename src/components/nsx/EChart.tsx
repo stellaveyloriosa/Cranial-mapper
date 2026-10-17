@@ -2,7 +2,8 @@ import { useEffect, useRef } from "react";
 import type { EChartsOption, ECharts } from "echarts";
 
 /** ECharts wrapper (lazy-loaded, browser only). Includes zoom/pan, tooltip, PNG export toolbox. */
-export function EChart({ option, height = 280, onReady }: { option: EChartsOption; height?: number; onReady?: (c: ECharts) => void }) {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function EChart({ option, height = 280, onReady }: { option: EChartsOption | Record<string, any>; height?: number; onReady?: (c: ECharts) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const chart = useRef<ECharts | null>(null);
   useEffect(() => {
@@ -34,7 +35,8 @@ const css = (v: string) => (typeof document !== "undefined" ? getComputedStyle(d
 
 export const seriesColors = () => [css("--sensor-1"), css("--sensor-2"), css("--sensor-3"), css("--analysis")];
 
-function withDefaults(o: EChartsOption): EChartsOption {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function withDefaults(o: any): EChartsOption {
   const fg = css("--muted-foreground");
   const grid = css("--border");
   const axisStyle = { axisLine: { lineStyle: { color: grid } }, axisLabel: { color: fg, fontSize: 10 }, splitLine: { lineStyle: { color: grid, type: "dashed" as const } }, nameTextStyle: { color: fg, fontSize: 10 } };
@@ -43,7 +45,7 @@ function withDefaults(o: EChartsOption): EChartsOption {
     color: seriesColors(),
     animation: false,
     textStyle: { fontFamily: "IBM Plex Sans, sans-serif" },
-    grid: { left: 56, right: 20, top: 34, bottom: 56, ...(o.grid as object) },
+    grid: { left: 56, right: 20, top: 48, bottom: 56, ...(o.grid as object) },
     tooltip: { trigger: "axis", ...(o.tooltip as object) },
     legend: { top: 4, left: 8, textStyle: { fontSize: 10, color: fg }, ...(o.legend as object) },
     toolbox: { right: 8, top: 0, itemSize: 12, feature: { dataZoom: {}, restore: {}, saveAsImage: { name: "NeuroSenseX_chart", pixelRatio: 2, backgroundColor: "#fff" } } },
