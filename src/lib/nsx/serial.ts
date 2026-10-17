@@ -170,7 +170,7 @@ export function startAcquisition() {
   const at = new Date().toISOString();
   const base = s.experiment?.source === "live" && !s.experiment.acqStart && !s.samples.length ? s.experiment : newExperiment();
   const exp = { ...base, acqStart: at, acqEnd: null, source: "live" as const, nominalRateHz: s.settings.nominalRateHz,
-    acquisitionProtocol: { columns: s.settings.columns, delimiter: s.settings.delimiter, inputUnit: s.settings.inputUnit, timestampUnit: s.settings.timestampUnit, sensorIdBase: s.settings.sensorIdBase, timestampSource: "device" as const, storedUnit: "g" as const, firmware: s.serial.firmware },
+    acquisitionProtocol: { columns: s.serial.streamColumns ?? s.settings.columns, delimiter: s.settings.delimiter, inputUnit: s.settings.inputUnit, timestampUnit: s.settings.timestampUnit, sensorIdBase: s.settings.sensorIdBase, timestampSource: "device" as const, storedUnit: "g" as const, firmware: s.serial.firmware },
     acquisitionEvents: [{ at, action: "start" as const }] };
   set({ experiment: exp, samples: [], source: "live", acquiring: true, paused: false, acqStartedAt: Date.now(), excitations: [] });
   log("info", `Acquisition started: ${exp.id}`);
