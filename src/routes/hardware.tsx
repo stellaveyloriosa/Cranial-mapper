@@ -5,6 +5,11 @@ import { head } from "@/lib/nsx/head";
 import { useNsx, updateSettings, saveExperiment } from "@/lib/nsx/store";
 import { connect, disconnect, pauseAcquisition, startAcquisition, stopAcquisition } from "@/lib/nsx/serial";
 import { SENSOR_IDS } from "@/lib/nsx/types";
+import { G } from "@/lib/nsx/types";
+import { fmt } from "@/components/nsx/ui";
+import { Button } from "@/components/ui/button";
+import { ProtocolDiagnostics } from "@/components/nsx/ProtocolDiagnostics";
+import { useSensorStreams } from "@/lib/nsx/sensor-stream";
 
 export const Route = createFileRoute("/hardware")({
   head: head("Hardware Connection", "Connect the ESP32 over USB with Web Serial and acquire three-sensor MPU6050 data."),
@@ -14,6 +19,8 @@ export const Route = createFileRoute("/hardware")({
 function Hardware() {
   const s = useNsx();
   const sr = s.serial;
+  const streamStatus = useSensorStreams();
+  const scale = s.settings.displayUnit === "ms2" ? G : 1;
   const run = (f: () => unknown) => async () => { try { await f(); } catch (e) { toast.error((e as Error).message); } };
   return (
     <Page title="Hardware Connection" subtitle={NO_MEDICAL}>
@@ -35,11 +42,11 @@ function Hardware() {
       </Panel>
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Sensor status">
-          <table className="tbl"><thead><tr><th>Sensor</th><th>Firmware status</th><th>Data stream</th></tr></thead><tbody>
-            {SENSOR_IDS.map((id) => { const last = sr.lastSampleAt[id]; const fresh = last && Date.now() - last < 3000; return (
-              <tr key={id}><td>Sensor {id}</td><td className="font-sans">{sr.sensorStatus[id] === undefined ? "not reported" : sr.sensorStatus[id] ? "detected" : "NOT detected"}</td><td className="font-sans">{fresh ? "receiving valid samples" : last ? "stale" : "no samples"}</td></tr>
+          <div className="overflow-x-auto"><table className="tbl"><thead><tr><th>Sensor</th><th>Firmware status</th><th>Data stream</th><th>Samples</th><th>X / Y / Z ({s.settings.displayUnit === "ms2" ? "m/s²" : "g"})</th></tr></thead><tbody>
+            {SENSOR_IDS.map((id) => { const sample = sr.latestSample[id]; return (
+              <tr key={id}><td>Sensor {id}</td><td className="font-sans">{sr.sensorStatus[id] === undefined ? "not reported" : sr.sensorStatus[id] ? "detected" : "NOT detected"}</td><td className="font-sans">{streamStatus(id)}</td><td>{sr.sampleCounts[id] ?? 0}</td><td>{sample ? `${fmt(sample.ax * scale, 3)} / ${fmt(sample.ay * scale, 3)} / ${fmt(sample.az * scale, 3)}` : "—"}</td></tr>
             ); })}
-          </tbody></table>
+          </tbody></table></div>
           <p className="mt-2 text-[11px] text-muted-foreground">A USB connection alone does not mean a sensor is connected; status comes only from STATUS messages or valid samples.</p>
         </Panel>
         <Panel title="Acquisition">
@@ -52,6 +59,7 @@ function Hardware() {
           <div className="mt-3 text-xs text-muted-foreground">{s.acquiring ? `Recording ${s.experiment?.id}: ${s.samples.length} samples` : `Dataset: ${s.samples.length} samples`}</div>
         </Panel>
       </div>
+      <ProtocolDiagnostics />
       <Panel title="Serial console (last 400 lines)">
         <pre className="h-64 overflow-auto rounded-md bg-secondary p-2 font-mono text-[11px]">{s.console.slice(-200).join("\n") || "No data received."}</pre>
       </Panel>

@@ -3,6 +3,7 @@ import { Page, Panel, QualityTag, fmt } from "@/components/nsx/ui";
 import { useAnalysis } from "@/lib/nsx/analysis";
 import { head } from "@/lib/nsx/head";
 import { download } from "@/lib/nsx/io";
+import { ProtocolDiagnostics } from "@/components/nsx/ProtocolDiagnostics";
 
 export const Route = createFileRoute("/diagnostics")({
   head: head("Diagnostics", "USB, parser, firmware and data-quality diagnostics with acquisition log export."),
@@ -32,6 +33,7 @@ function Diag() {
       <Panel title="Acquisition log">
         <div className="max-h-96 overflow-auto font-mono text-[11px]">{state.log.map((l, i) => <div key={i} className={l.level === "error" ? "text-destructive" : l.level === "warn" ? "text-warning" : ""}>{l.at} [{l.level}] {l.msg}</div>)}{!state.log.length && "Empty."}</div>
       </Panel>
+      <ProtocolDiagnostics />
     </Page>
   );
 }

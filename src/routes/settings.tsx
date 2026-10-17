@@ -5,6 +5,7 @@ import { useAnalysis } from "@/lib/nsx/analysis";
 import { head } from "@/lib/nsx/head";
 import { defaultSettings, updateSettings } from "@/lib/nsx/store";
 import type { SensorId, Settings } from "@/lib/nsx/types";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/settings")({
   head: head("Settings", "Serial protocol, sensor labels, processing defaults and units for NeuroSense-X."),
@@ -19,12 +20,17 @@ function SettingsPage() {
   return (
     <Page title="Settings" subtitle="Stored in this browser." actions={<button className="btn btn-danger" onClick={() => updateSettings(defaultSettings)}>Reset to defaults</button>}>
       <Panel title="Serial protocol">
-        <div className="flex flex-wrap gap-3">
+        <fieldset disabled={state.serial.connected} className="flex flex-wrap gap-3 disabled:opacity-60">
           <label className="lbl">Baud<input className="field w-28" type="number" value={st.baud} onChange={num("baud")} /></label>
           <label className="lbl">Delimiter<select className="field" value={st.delimiter} onChange={(e) => updateSettings({ delimiter: e.target.value })}><option value=",">comma</option><option value=";">semicolon</option><option value="\t">tab</option><option value=" ">space</option></select></label>
           <label className="lbl">Column order (t,id,ax,ay,az; use _ to skip)<input className="field w-64 font-mono" value={st.columns} onChange={(e) => updateSettings({ columns: e.target.value })} /></label>
           <label className="lbl">Incoming unit<select className="field" value={st.inputUnit} onChange={(e) => updateSettings({ inputUnit: e.target.value as "g" | "ms2" })}><option value="g">g</option><option value="ms2">m/s²</option></select></label>
-        </div>
+          <label className="lbl">Device timestamp unit<select className="field" value={st.timestampUnit} onChange={(e) => updateSettings({ timestampUnit: e.target.value as Settings["timestampUnit"] })}><option value="ms">milliseconds</option><option value="us">microseconds</option><option value="s">seconds</option></select></label>
+          <label className="lbl">Firmware sensor IDs<select className="field" value={st.sensorIdBase} onChange={(e) => updateSettings({ sensorIdBase: Number(e.target.value) as 0 | 1 })}><option value={1}>1–3 → Sensor 1–3</option><option value={0}>0–2 → Sensor 1–3</option></select></label>
+          <Button variant="outline" size="sm" className="btn" onClick={() => updateSettings({ columns: "timestamp,id,ax,ay,az", timestampUnit: "ms", sensorIdBase: 1 })}>Five-field protocol</Button>
+          <Button variant="outline" size="sm" className="btn" onClick={() => updateSettings({ columns: "timestamp_us,sample,sensor_id,ax,ay,az,gx,gy,gz,temperature_C", timestampUnit: "us" })}>Extended CSV protocol</Button>
+        </fieldset>
+        <p className="mt-2 text-[11px] text-muted-foreground">Device timestamps are preserved and normalized to milliseconds, not host receive time. A timestamp_us/ms/s column fixes its time unit explicitly. Stored acceleration is g. Select sensor IDs and incoming units to match the firmware; these are never guessed. Disconnect to change the protocol.</p>
       </Panel>
       <Panel title="Sensors">
         <div className="grid gap-3 md:grid-cols-3">
