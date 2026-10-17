@@ -1,5 +1,5 @@
 /* Web Serial connection manager for the ESP32. */
-import { LineBuffer, parseLine } from "./parser";
+import { detectHeader, LineBuffer, parseLine } from "./parser";
 import { get, log, newExperiment, set } from "./store";
 import type { Sample } from "./types";
 
@@ -61,7 +61,7 @@ async function connectPort() {
   const now = new Date().toISOString();
   localStorage.setItem("nsx.lastConnected", now);
   set({
-    serial: { ...get().serial, connected: true, error: null, portLabel: label, lastConnected: now, lines: 0, validSamples: 0, parseErrors: 0, textLines: 0, firmware: null, reportedRate: null, sensorStatus: {}, lastSampleAt: {}, latestSample: {}, sampleCounts: {}, protocolDiagnostics: [] },
+    serial: { ...get().serial, connected: true, error: null, portLabel: label, lastConnected: now, lines: 0, validSamples: 0, parseErrors: 0, textLines: 0, firmware: null, reportedRate: null, sensorStatus: {}, lastSampleAt: {}, latestSample: {}, sampleCounts: {}, protocolDiagnostics: [], streamColumns: null },
     preview: [],
     console: [],
   });
@@ -97,7 +97,7 @@ async function readLoop() {
 /** Shared ingress used by the Web Serial reader; exposes each validation result for diagnostics. */
 export function handleLines(lines: string[], receivedAt = Date.now()) {
   const s = get();
-  const cfg = s.settings;
+  let cfg = s.serial.streamColumns ? { ...s.settings, columns: s.serial.streamColumns } : s.settings;
   const serial = { ...s.serial, lastSampleAt: { ...s.serial.lastSampleAt }, latestSample: { ...s.serial.latestSample }, sampleCounts: { ...s.serial.sampleCounts }, protocolDiagnostics: [...s.serial.protocolDiagnostics] };
   const con = [...s.console];
   const excitations = [...s.excitations];
@@ -106,6 +106,12 @@ export function handleLines(lines: string[], receivedAt = Date.now()) {
     if (!line.trim()) continue;
     serial.lines++;
     con.push(line);
+    const header = detectHeader(line, cfg.delimiter);
+    if (header && header !== cfg.columns.split(",").map((c) => c.trim().toLowerCase()).join(",")) {
+      serial.streamColumns = header;
+      cfg = { ...cfg, columns: header };
+      log("info", `Firmware header adopted for this session: ${header}`);
+    }
     const r = parseLine(line, cfg);
     serial.protocolDiagnostics.push({ raw: line, result: r });
     switch (r.kind) {

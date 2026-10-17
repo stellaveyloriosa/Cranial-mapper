@@ -106,7 +106,8 @@ function emit() {
     state = { ...state, version: state.version + 1 };
     subs.forEach((f) => f());
   };
-  if (typeof requestAnimationFrame !== "undefined") requestAnimationFrame(run);
+  // Timer-based batching: animation frames stop in background tabs, which froze live counters.
+  if (typeof window !== "undefined") setTimeout(run, 33);
   else run();
 }
 export function set(patch: Partial<NsxState> | ((s: NsxState) => Partial<NsxState>)) {
