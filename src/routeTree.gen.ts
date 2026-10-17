@@ -11,13 +11,18 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AiRouteImport } from './routes/ai'
+import { Route as CalibrationRouteImport } from './routes/calibration'
 import { Route as ComparisonRouteImport } from './routes/comparison'
+import { Route as DiagnosticsRouteImport } from './routes/diagnostics'
 import { Route as ExperimentsRouteImport } from './routes/experiments'
+import { Route as FirmwareRouteImport } from './routes/firmware'
 import { Route as HardwareRouteImport } from './routes/hardware'
 import { Route as LiveRouteImport } from './routes/live'
 import { Route as MapRouteImport } from './routes/map'
 import { Route as ProcessingRouteImport } from './routes/processing'
+import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as ResonanceRouteImport } from './routes/resonance'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SweepRouteImport } from './routes/sweep'
 import { Route as ParametersParamRouteImport } from './routes/parameters.$param'
 
@@ -31,14 +36,29 @@ const AiRoute = AiRouteImport.update({
   path: '/ai',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CalibrationRoute = CalibrationRouteImport.update({
+  id: '/calibration',
+  path: '/calibration',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ComparisonRoute = ComparisonRouteImport.update({
   id: '/comparison',
   path: '/comparison',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DiagnosticsRoute = DiagnosticsRouteImport.update({
+  id: '/diagnostics',
+  path: '/diagnostics',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ExperimentsRoute = ExperimentsRouteImport.update({
   id: '/experiments',
   path: '/experiments',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FirmwareRoute = FirmwareRouteImport.update({
+  id: '/firmware',
+  path: '/firmware',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HardwareRoute = HardwareRouteImport.update({
@@ -61,9 +81,19 @@ const ProcessingRoute = ProcessingRouteImport.update({
   path: '/processing',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReportsRoute = ReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResonanceRoute = ResonanceRouteImport.update({
   id: '/resonance',
   path: '/resonance',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SweepRoute = SweepRouteImport.update({
@@ -80,26 +110,36 @@ const ParametersParamRoute = ParametersParamRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ai': typeof AiRoute
+  '/calibration': typeof CalibrationRoute
   '/comparison': typeof ComparisonRoute
+  '/diagnostics': typeof DiagnosticsRoute
   '/experiments': typeof ExperimentsRoute
+  '/firmware': typeof FirmwareRoute
   '/hardware': typeof HardwareRoute
   '/live': typeof LiveRoute
   '/map': typeof MapRoute
   '/processing': typeof ProcessingRoute
+  '/reports': typeof ReportsRoute
   '/resonance': typeof ResonanceRoute
+  '/settings': typeof SettingsRoute
   '/sweep': typeof SweepRoute
   '/parameters/$param': typeof ParametersParamRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/ai': typeof AiRoute
+  '/calibration': typeof CalibrationRoute
   '/comparison': typeof ComparisonRoute
+  '/diagnostics': typeof DiagnosticsRoute
   '/experiments': typeof ExperimentsRoute
+  '/firmware': typeof FirmwareRoute
   '/hardware': typeof HardwareRoute
   '/live': typeof LiveRoute
   '/map': typeof MapRoute
   '/processing': typeof ProcessingRoute
+  '/reports': typeof ReportsRoute
   '/resonance': typeof ResonanceRoute
+  '/settings': typeof SettingsRoute
   '/sweep': typeof SweepRoute
   '/parameters/$param': typeof ParametersParamRoute
 }
@@ -107,13 +147,18 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/ai': typeof AiRoute
+  '/calibration': typeof CalibrationRoute
   '/comparison': typeof ComparisonRoute
+  '/diagnostics': typeof DiagnosticsRoute
   '/experiments': typeof ExperimentsRoute
+  '/firmware': typeof FirmwareRoute
   '/hardware': typeof HardwareRoute
   '/live': typeof LiveRoute
   '/map': typeof MapRoute
   '/processing': typeof ProcessingRoute
+  '/reports': typeof ReportsRoute
   '/resonance': typeof ResonanceRoute
+  '/settings': typeof SettingsRoute
   '/sweep': typeof SweepRoute
   '/parameters/$param': typeof ParametersParamRoute
 }
@@ -122,39 +167,54 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/ai'
+    | '/calibration'
     | '/comparison'
+    | '/diagnostics'
     | '/experiments'
+    | '/firmware'
     | '/hardware'
     | '/live'
     | '/map'
     | '/processing'
+    | '/reports'
     | '/resonance'
+    | '/settings'
     | '/sweep'
     | '/parameters/$param'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/ai'
+    | '/calibration'
     | '/comparison'
+    | '/diagnostics'
     | '/experiments'
+    | '/firmware'
     | '/hardware'
     | '/live'
     | '/map'
     | '/processing'
+    | '/reports'
     | '/resonance'
+    | '/settings'
     | '/sweep'
     | '/parameters/$param'
   id:
     | '__root__'
     | '/'
     | '/ai'
+    | '/calibration'
     | '/comparison'
+    | '/diagnostics'
     | '/experiments'
+    | '/firmware'
     | '/hardware'
     | '/live'
     | '/map'
     | '/processing'
+    | '/reports'
     | '/resonance'
+    | '/settings'
     | '/sweep'
     | '/parameters/$param'
   fileRoutesById: FileRoutesById
@@ -162,13 +222,18 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AiRoute: typeof AiRoute
+  CalibrationRoute: typeof CalibrationRoute
   ComparisonRoute: typeof ComparisonRoute
+  DiagnosticsRoute: typeof DiagnosticsRoute
   ExperimentsRoute: typeof ExperimentsRoute
+  FirmwareRoute: typeof FirmwareRoute
   HardwareRoute: typeof HardwareRoute
   LiveRoute: typeof LiveRoute
   MapRoute: typeof MapRoute
   ProcessingRoute: typeof ProcessingRoute
+  ReportsRoute: typeof ReportsRoute
   ResonanceRoute: typeof ResonanceRoute
+  SettingsRoute: typeof SettingsRoute
   SweepRoute: typeof SweepRoute
   ParametersParamRoute: typeof ParametersParamRoute
 }
@@ -189,6 +254,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AiRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/calibration': {
+      id: '/calibration'
+      path: '/calibration'
+      fullPath: '/calibration'
+      preLoaderRoute: typeof CalibrationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/comparison': {
       id: '/comparison'
       path: '/comparison'
@@ -196,11 +268,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ComparisonRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/diagnostics': {
+      id: '/diagnostics'
+      path: '/diagnostics'
+      fullPath: '/diagnostics'
+      preLoaderRoute: typeof DiagnosticsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/experiments': {
       id: '/experiments'
       path: '/experiments'
       fullPath: '/experiments'
       preLoaderRoute: typeof ExperimentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/firmware': {
+      id: '/firmware'
+      path: '/firmware'
+      fullPath: '/firmware'
+      preLoaderRoute: typeof FirmwareRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/hardware': {
@@ -231,11 +317,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProcessingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reports': {
+      id: '/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof ReportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/resonance': {
       id: '/resonance'
       path: '/resonance'
       fullPath: '/resonance'
       preLoaderRoute: typeof ResonanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sweep': {
@@ -258,13 +358,18 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AiRoute: AiRoute,
+  CalibrationRoute: CalibrationRoute,
   ComparisonRoute: ComparisonRoute,
+  DiagnosticsRoute: DiagnosticsRoute,
   ExperimentsRoute: ExperimentsRoute,
+  FirmwareRoute: FirmwareRoute,
   HardwareRoute: HardwareRoute,
   LiveRoute: LiveRoute,
   MapRoute: MapRoute,
   ProcessingRoute: ProcessingRoute,
+  ReportsRoute: ReportsRoute,
   ResonanceRoute: ResonanceRoute,
+  SettingsRoute: SettingsRoute,
   SweepRoute: SweepRoute,
   ParametersParamRoute: ParametersParamRoute,
 }
