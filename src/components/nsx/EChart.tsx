@@ -45,7 +45,7 @@ function withDefaults(o: any): EChartsOption {
     color: seriesColors(),
     animation: false,
     textStyle: { fontFamily: "IBM Plex Sans, sans-serif" },
-    grid: { left: 56, right: 20, top: 34, bottom: 56, ...(o.grid as object) },
+    grid: { left: 56, right: 20, top: 48, bottom: 56, ...(o.grid as object) },
     tooltip: { trigger: "axis", ...(o.tooltip as object) },
     legend: { top: 4, left: 8, textStyle: { fontSize: 10, color: fg }, ...(o.legend as object) },
     toolbox: { right: 8, top: 0, itemSize: 12, feature: { dataZoom: {}, restore: {}, saveAsImage: { name: "NeuroSenseX_chart", pixelRatio: 2, backgroundColor: "#fff" } } },
