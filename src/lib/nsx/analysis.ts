@@ -54,9 +54,11 @@ export function analyseDataset(samples: Sample[], st: Settings, axis: Axis, labe
   });
 }
 
-/** Select one dataset; selected recordings always win outside explicit live monitoring. */
+/** Select one dataset; a selected recording with samples wins outside explicit live monitoring.
+ *  An empty, non-recording experiment never hides the live stream. */
 export function selectActiveData(s: ReturnType<typeof useNsx>, mode: "active" | "stream" = "active") {
-  const usingPreview = s.serial.connected && (mode === "stream" || !s.experiment);
+  const emptyExperiment = !!s.experiment && !s.acquiring && !s.samples.length;
+  const usingPreview = s.serial.connected && (mode === "stream" || !s.experiment || emptyExperiment);
   const samples = usingPreview ? s.preview : s.samples;
   const source = usingPreview ? "live" : s.source;
   return { samples, source, usingPreview, state: s };

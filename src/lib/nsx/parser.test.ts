@@ -82,3 +82,12 @@ describe("canonical protocol validation", () => {
     expect(buffer.push("0,0,1\r\n")).toEqual(["30,3,0,0,1"]);
   });
 });
+import { detectHeader as _detectHeader } from "./parser";
+describe("firmware header detection", () => {
+  it("recognizes the streaming sketch header", () => {
+    expect(_detectHeader("timestamp_us,sensor_id,ax_g,ay_g,az_g", ",")).toBe("timestamp_us,sensor_id,ax_g,ay_g,az_g");
+  });
+  it("does not treat data rows as headers", () => {
+    expect(_detectHeader("123456,1,0.01,0.02,0.98", ",")).toBeNull();
+  });
+});

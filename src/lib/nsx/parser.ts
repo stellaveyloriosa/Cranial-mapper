@@ -30,6 +30,16 @@ const alias = (column: string) => {
   return "_";
 };
 
+/** Returns the normalized column list when a line is a complete firmware header (e.g. timestamp_us,sensor_id,ax_g,ay_g,az_g). */
+export function detectHeader(raw: string, delimiter: string): string | null {
+  const d = delimiter === "\\t" ? "\t" : delimiter;
+  if (!d) return null;
+  const parts = raw.trim().split(d).map((p) => p.trim().toLowerCase());
+  if (parts.some((p) => !p || /^[+-]?[\d.]/.test(p))) return null;
+  const keys = parts.map(alias);
+  return ["timestamp", "sensorId", "ax", "ay", "az"].every((k) => keys.filter((x) => x === k).length === 1) ? parts.join(",") : null;
+}
+
 /** One parser for serial and CSV import. No inferred IDs, units or host-generated time. */
 export function parseLine(raw: string, cfg: ProtocolConfig): ParseResult {
   const line = raw.trim();

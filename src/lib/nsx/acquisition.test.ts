@@ -173,3 +173,10 @@ describe("shared validated acquisition", () => {
     expect(get().serial.connected).toBe(false);
   });
 });
+import { selectActiveData as _select } from "./analysis";
+describe("live data visibility", () => {
+  it("shows the live stream when the selected experiment is empty", () => {
+    const s = { serial: { connected: true }, experiment: { id: "E" }, acquiring: false, samples: [], preview: [{ timestamp: 1, sensorId: 1, ax: 0, ay: 0, az: 1 }], source: "live" } as never;
+    expect(_select(s).usingPreview).toBe(true);
+  });
+});

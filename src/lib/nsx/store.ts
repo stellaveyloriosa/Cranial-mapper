@@ -52,6 +52,8 @@ export interface NsxState {
     latestSample: Partial<Record<SensorId, Sample>>;
     sampleCounts: Partial<Record<SensorId, number>>;
     protocolDiagnostics: { raw: string; result: ParseResult }[];
+    /** Column header announced by the firmware this session (explicit units); overrides saved columns while connected. */
+    streamColumns?: string | null;
   };
   console: string[];
   acquiring: boolean;
@@ -104,7 +106,8 @@ function emit() {
     state = { ...state, version: state.version + 1 };
     subs.forEach((f) => f());
   };
-  if (typeof requestAnimationFrame !== "undefined") requestAnimationFrame(run);
+  // Timer-based batching: animation frames stop in background tabs, which froze live counters.
+  if (typeof window !== "undefined") setTimeout(run, 33);
   else run();
 }
 export function set(patch: Partial<NsxState> | ((s: NsxState) => Partial<NsxState>)) {
