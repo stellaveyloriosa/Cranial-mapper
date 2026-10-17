@@ -1,7 +1,5 @@
-# Sensor pipeline repair
-- [x] Inspect firmware, parser, state, downstream consumers and settings.
-- [x] Unify validated samples, mapping, units, timestamps and diagnostics.
-- [x] Repair acquisition lifecycle, persistence and live sensor timeouts.
-- [x] Add and run protocol/acquisition regression tests; verify UI with simulated serial input, clearly separate from real hardware verification.
-
-Real hardware verification remains unavailable: no physical ESP32 stream or flashed firmware source was supplied. The documented example is one-based/ms/g; actual device ID base and acceleration units must be confirmed from firmware or a real capture.
+# Raw streaming protocol repair
+- [x] Inspect parser and downstream consumers; classify supplied serial output as summaries, not raw samples.
+- [x] Provide a complete ESP32 streaming sketch and matching microsecond/g/one-based protocol without changing layout.
+- [x] Test configured parsing, per-sensor updates, recording ownership and downstream analysis using simulated serial input (61 tests; browser recorded/saved/reopened 768 samples, visited all seven requested screens, and verified sketch download).
+- [ ] Flash and verify against physical hardware (blocked: original sketch, wiring confirmation and device access unavailable).

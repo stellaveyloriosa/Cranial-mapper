@@ -54,13 +54,16 @@ export function analyseDataset(samples: Sample[], st: Settings, axis: Axis, labe
   });
 }
 
-/** Active dataset: saved/acquired samples, otherwise the live preview buffer. */
-export function useActiveData(mode: "active" | "stream" = "active") {
-  const s = useNsx();
+/** Select one dataset; selected recordings always win outside explicit live monitoring. */
+export function selectActiveData(s: ReturnType<typeof useNsx>, mode: "active" | "stream" = "active") {
   const usingPreview = s.serial.connected && (mode === "stream" || !s.experiment);
   const samples = usingPreview ? s.preview : s.samples;
   const source = usingPreview ? "live" : s.source;
   return { samples, source, usingPreview, state: s };
+}
+
+export function useActiveData(mode: "active" | "stream" = "active") {
+  return selectActiveData(useNsx(), mode);
 }
 
 export function useAnalysis(axis: Axis = "res", mode: "active" | "stream" = "active") {
@@ -70,8 +73,7 @@ export function useAnalysis(axis: Axis = "res", mode: "active" | "stream" = "act
   const offsets = cal?.applied ? cal.offsets : undefined;
   const sensors = useMemo(
     () => analyseDataset(samples, state.settings, axis, labels, offsets),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state.version, axis, samples],
+    [state.settings, axis, samples, labels, offsets],
   );
   return { sensors, source, usingPreview, state, samples };
 }
