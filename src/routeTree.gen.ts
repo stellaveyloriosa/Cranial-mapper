@@ -10,6 +10,8 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AiRouteImport } from './routes/ai'
+import { Route as ComparisonRouteImport } from './routes/comparison'
 import { Route as ExperimentsRouteImport } from './routes/experiments'
 import { Route as HardwareRouteImport } from './routes/hardware'
 import { Route as LiveRouteImport } from './routes/live'
@@ -22,6 +24,16 @@ import { Route as ParametersParamRouteImport } from './routes/parameters.$param'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AiRoute = AiRouteImport.update({
+  id: '/ai',
+  path: '/ai',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ComparisonRoute = ComparisonRouteImport.update({
+  id: '/comparison',
+  path: '/comparison',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExperimentsRoute = ExperimentsRouteImport.update({
@@ -67,6 +79,8 @@ const ParametersParamRoute = ParametersParamRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/ai': typeof AiRoute
+  '/comparison': typeof ComparisonRoute
   '/experiments': typeof ExperimentsRoute
   '/hardware': typeof HardwareRoute
   '/live': typeof LiveRoute
@@ -78,6 +92,8 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/ai': typeof AiRoute
+  '/comparison': typeof ComparisonRoute
   '/experiments': typeof ExperimentsRoute
   '/hardware': typeof HardwareRoute
   '/live': typeof LiveRoute
@@ -90,6 +106,8 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/ai': typeof AiRoute
+  '/comparison': typeof ComparisonRoute
   '/experiments': typeof ExperimentsRoute
   '/hardware': typeof HardwareRoute
   '/live': typeof LiveRoute
@@ -103,6 +121,8 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/ai'
+    | '/comparison'
     | '/experiments'
     | '/hardware'
     | '/live'
@@ -114,6 +134,8 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/ai'
+    | '/comparison'
     | '/experiments'
     | '/hardware'
     | '/live'
@@ -125,6 +147,8 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/ai'
+    | '/comparison'
     | '/experiments'
     | '/hardware'
     | '/live'
@@ -137,6 +161,8 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AiRoute: typeof AiRoute
+  ComparisonRoute: typeof ComparisonRoute
   ExperimentsRoute: typeof ExperimentsRoute
   HardwareRoute: typeof HardwareRoute
   LiveRoute: typeof LiveRoute
@@ -154,6 +180,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ai': {
+      id: '/ai'
+      path: '/ai'
+      fullPath: '/ai'
+      preLoaderRoute: typeof AiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/comparison': {
+      id: '/comparison'
+      path: '/comparison'
+      fullPath: '/comparison'
+      preLoaderRoute: typeof ComparisonRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/experiments': {
@@ -217,6 +257,8 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AiRoute: AiRoute,
+  ComparisonRoute: ComparisonRoute,
   ExperimentsRoute: ExperimentsRoute,
   HardwareRoute: HardwareRoute,
   LiveRoute: LiveRoute,
