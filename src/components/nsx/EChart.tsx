@@ -2,7 +2,8 @@ import { useEffect, useRef } from "react";
 import type { EChartsOption, ECharts } from "echarts";
 
 /** ECharts wrapper (lazy-loaded, browser only). Includes zoom/pan, tooltip, PNG export toolbox. */
-export function EChart({ option, height = 280, onReady }: { option: EChartsOption; height?: number; onReady?: (c: ECharts) => void }) {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function EChart({ option, height = 280, onReady }: { option: EChartsOption | Record<string, any>; height?: number; onReady?: (c: ECharts) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const chart = useRef<ECharts | null>(null);
   useEffect(() => {
@@ -34,7 +35,8 @@ const css = (v: string) => (typeof document !== "undefined" ? getComputedStyle(d
 
 export const seriesColors = () => [css("--sensor-1"), css("--sensor-2"), css("--sensor-3"), css("--analysis")];
 
-function withDefaults(o: EChartsOption): EChartsOption {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function withDefaults(o: any): EChartsOption {
   const fg = css("--muted-foreground");
   const grid = css("--border");
   const axisStyle = { axisLine: { lineStyle: { color: grid } }, axisLabel: { color: fg, fontSize: 10 }, splitLine: { lineStyle: { color: grid, type: "dashed" as const } }, nameTextStyle: { color: fg, fontSize: 10 } };
