@@ -52,6 +52,8 @@ export interface NsxState {
     latestSample: Partial<Record<SensorId, Sample>>;
     sampleCounts: Partial<Record<SensorId, number>>;
     protocolDiagnostics: { raw: string; result: ParseResult }[];
+    /** Column header announced by the firmware this session (explicit units); overrides saved columns while connected. */
+    streamColumns?: string | null;
   };
   console: string[];
   acquiring: boolean;
