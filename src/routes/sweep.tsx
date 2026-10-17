@@ -29,7 +29,7 @@ function Sweep() {
     if (get().experiments.some((x) => x.id === exp.id)) await saveMeta(e); else set({ experiment: e });
   };
   const fromPlan = () => {
-    if (!span) return toast.error("Load a dataset first");
+    if (!span) { toast.error("Load a dataset first"); return; }
     const valid = planned.filter((f) => f < nyq);
     const settle = 0.5;
     const next = valid.map((f, i) => ({ requestedHz: f, actualHz: null, tStartMs: Math.round(span.startMs + (i * cfg.dwell + settle) * 1000), tEndMs: Math.round(span.startMs + (i + 1) * cfg.dwell * 1000), verified: false }));
@@ -38,7 +38,7 @@ function Sweep() {
   };
   const fromFirmware = () => {
     const ex = state.excitations.filter((x) => x.t != null);
-    if (ex.length < 1) return toast.error("No EXC messages with timestamps were received from firmware.");
+    if (ex.length < 1) { toast.error("No EXC messages with timestamps were received from firmware."); return; }
     const next = ex.map((x, i) => ({ requestedHz: x.hz, actualHz: x.hz, tStartMs: x.t! + 500, tEndMs: (ex[i + 1]?.t ?? span?.endMs ?? x.t! + 3000) - 50, verified: true }));
     persist(next);
   };
