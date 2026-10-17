@@ -1,10 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { LineBuffer, parseLine } from "./parser";
+import { LineBuffer, parseLine, STREAM_PROTOCOL } from "./parser";
 import { parseCsv, rawCsv } from "./io";
 import { G } from "./types";
 
 const cfg = { delimiter: ",", columns: "timestamp,id,ax,ay,az" };
 describe("canonical protocol validation", () => {
+  it("uses the required microsecond/g/one-based streaming protocol", () => {
+    expect(STREAM_PROTOCOL).toEqual({ delimiter: ",", columns: "timestamp_us,sensor_id,ax_g,ay_g,az_g", timestampUnit: "us", sensorIdBase: 1, inputUnit: "g" });
+    for (const id of [1, 2, 3]) {
+      expect(parseLine(`1234567,${id},0.25,-0.5,1`, STREAM_PROTOCOL)).toEqual({ kind: "sample", detectedSensorId: id, sample: { timestamp: 1234.567, sensorId: id, ax: 0.25, ay: -0.5, az: 1 } });
+    }
+  });
+  it.each(["Collecting 256 samples...", "Sensor 1 | Mean = 0.99933 g | Dominant Frequency = 20.680 Hz", "Sensor 2 | Mean = 1.00312 g | Dominant Frequency = 16.569 Hz", "Sensor 3 | Mean = 0.99767 g | Dominant Frequency = 0.222 Hz", "------------------------------------", "FFT complete."])('never treats firmware summaries as samples: %s', (line) => {
+    expect(parseLine(line, STREAM_PROTOCOL).kind).toBe("text");
+  });
+  it("honors explicitly labelled g even if the legacy incoming unit is m/s²", () => {
+    const result = parseLine("10000,1,1,0,-1", { ...STREAM_PROTOCOL, inputUnit: "ms2" });
+    expect(result.kind === "sample" && result.sample).toEqual({ timestamp: 10, sensorId: 1, ax: 1, ay: 0, az: -1 });
+  });
+  it("rejects empty sensor status", () => {
+    expect(parseLine("STATUS", STREAM_PROTOCOL).kind).toBe("error");
+    expect(parseLine("STATUS,", STREAM_PROTOCOL).kind).toBe("error");
+  });
   it.each([1, 2, 3])("accepts one-based sensor %i", (id) => {
     expect(parseLine(`123.5,${id},0.1,-0.2,1`, cfg)).toEqual({ kind: "sample", detectedSensorId: id, sample: { timestamp: 123.5, sensorId: id, ax: 0.1, ay: -0.2, az: 1 } });
   });

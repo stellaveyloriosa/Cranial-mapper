@@ -4,14 +4,61 @@ import { defaultSettings, get, newExperiment, openExperiment, saveExperiment, se
 import { connect, disconnect, handleLines, pauseAcquisition, startAcquisition, stopAcquisition } from "./serial";
 import { dbLoadDataset, dbSaveDataset } from "./db";
 import { sensorStreamStatus, SENSOR_TIMEOUT_MS } from "./sensor-stream";
-import { analyseDataset } from "./analysis";
+import { analyseDataset, selectActiveData, useAnalysis } from "./analysis";
+import { STREAM_PROTOCOL } from "./parser";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { rawCsv } from "./io";
 import { processSeries } from "./dsp";
 
 beforeEach(() => {
-  set({ settings: { ...defaultSettings }, experiment: null, samples: [], preview: [], experiments: [], acquiring: false, paused: false, console: [], log: [], excitations: [], serial: { ...get().serial, supported: true, connected: true, firmware: null, reportedRate: null, lines: 0, validSamples: 0, parseErrors: 0, textLines: 0, sensorStatus: {}, lastSampleAt: {}, latestSample: {}, sampleCounts: {}, protocolDiagnostics: [] } });
+  set({ settings: { ...defaultSettings, columns: "timestamp,id,ax,ay,az", timestampUnit: "ms" }, experiment: null, samples: [], preview: [], experiments: [], acquiring: false, paused: false, console: [], log: [], excitations: [], serial: { ...get().serial, supported: true, connected: true, firmware: null, reportedRate: null, lines: 0, validSamples: 0, parseErrors: 0, textLines: 0, sensorStatus: {}, lastSampleAt: {}, latestSample: {}, sampleCounts: {}, protocolDiagnostics: [] } });
 });
 describe("shared validated acquisition", () => {
+  it("streams three sensors into one recording and selects that recording over newer preview data", async () => {
+    set({ settings: { ...defaultSettings, ...STREAM_PROTOCOL } });
+    startAcquisition();
+    handleLines(["Collecting 256 samples...", "Sensor 1 | Mean = 0.99933 g | Dominant Frequency = 20.680 Hz", "FFT complete.", "STATUS,S1=OK,S2=OK,S3=OK"]);
+    expect(get().samples).toEqual([]);
+    const lines = Array.from({ length: 256 }, (_, i) => [1, 2, 3].map((id) => `${1000000 + i * 20000 + id * 100},${id},${0.1 * id * Math.sin(2 * Math.PI * 10 * i / 50)},0,1`)).flat();
+    handleLines(lines, 5000);
+    const recorded = get().samples;
+    expect(recorded).toHaveLength(768);
+    expect(get().serial.sampleCounts).toEqual({ 1: 256, 2: 256, 3: 256 });
+    expect(get().serial.sensorStatus).toEqual({ 1: true, 2: true, 3: true });
+    expect(get().serial.latestSample[3]?.timestamp).toBe(6100.3);
+    expect(selectActiveData(get()).samples).toBe(recorded);
+    const analysis = analyseDataset(recorded, get().settings, "ax", defaultSettings.sensorLabels);
+    for (const sensor of analysis) {
+      expect(sensor.series).toHaveLength(256);
+      expect(sensor.fs).toBeCloseTo(50, 6);
+      expect(sensor.peaks[0]?.freq).toBeCloseTo(9.9609375, 6);
+    }
+    stopAcquisition();
+    await saveExperiment();
+    const id = get().experiment?.id;
+    expect(id).toBeTruthy();
+    handleLines(["9999000,1,9,9,9"]);
+    expect(selectActiveData(get()).samples).toBe(recorded);
+    expect(selectActiveData(get(), "stream").samples.at(-1)?.ax).toBe(9);
+    setActive(null, [], null);
+    if (id) await openExperiment(id);
+    expect(selectActiveData(get()).samples).toEqual(recorded);
+    expect(get().experiment?.acquisitionProtocol).toMatchObject(STREAM_PROTOCOL);
+  });
+  it("refreshes React analysis after ingress, settings and selected calibration changes", async () => {
+    const { result, unmount } = renderHook(() => useAnalysis("ax"));
+    act(() => handleLines(["10,1,2,0,1"]));
+    await waitFor(() => expect(result.current.sensors[0].raw).toEqual([2]));
+    act(() => updateSettings({ displayUnit: "ms2" }));
+    await waitFor(() => expect(result.current.sensors[0].raw[0]).toBeCloseTo(19.6133, 6));
+    act(() => {
+      set({ settings: { ...get().settings, displayUnit: "g", baseline: "none" } });
+      setActive(newExperiment({ calibration: { timestamp: "2026-10-17", method: "stationary", orientationNotes: "test", applied: true, offsets: { 1: { ax: 1, ay: 0, az: 0 }, 2: { ax: 0, ay: 0, az: 0 }, 3: { ax: 0, ay: 0, az: 0 } } } }), [{ timestamp: 20, sensorId: 1, ax: 3, ay: 0, az: 1 }], "live");
+    });
+    await waitFor(() => expect(result.current.sensors[0].processed).toEqual([2]));
+    expect(result.current.sensors[0].raw).toEqual([3]);
+    unmount();
+  });
   it("updates latest axes, sensor counts, status and diagnostics from the same ingress", () => {
     handleLines(["booting", "FW,1.2", "STATUS,S1=OK,S2=OK,S3=FAIL", "100,1,1,2,3", "101,2,4,5,6", "102,3,7,8,9", "103,1,,0,1"], 5000);
     const s = get();
