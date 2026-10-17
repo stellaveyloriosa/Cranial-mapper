@@ -3,14 +3,11 @@ import type { DataSource, Experiment, Sample, SensorId, Settings } from "./types
 import { dbDeleteExperiment, dbListExperiments, dbLoadDataset, dbSaveDataset, dbSaveExperiment } from "./db";
 import { dbSaveRecording } from "./db";
 import type { ParseResult } from "./parser";
+import { STREAM_PROTOCOL } from "./parser";
 
 export const defaultSettings: Settings = {
   baud: 115200,
-  delimiter: ",",
-  columns: "t,id,ax,ay,az",
-  timestampUnit: "ms",
-  sensorIdBase: 1,
-  inputUnit: "g",
+  ...STREAM_PROTOCOL,
   displayUnit: "g",
   nominalRateHz: 100,
   windowSec: 10,

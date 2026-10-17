@@ -6,6 +6,7 @@ import { head } from "@/lib/nsx/head";
 import { defaultSettings, updateSettings } from "@/lib/nsx/store";
 import type { SensorId, Settings } from "@/lib/nsx/types";
 import { Button } from "@/components/ui/button";
+import { STREAM_PROTOCOL } from "@/lib/nsx/parser";
 
 export const Route = createFileRoute("/settings")({
   head: head("Settings", "Serial protocol, sensor labels, processing defaults and units for NeuroSense-X."),
@@ -27,7 +28,7 @@ function SettingsPage() {
           <label className="lbl">Incoming unit<select className="field" value={st.inputUnit} onChange={(e) => updateSettings({ inputUnit: e.target.value as "g" | "ms2" })}><option value="g">g</option><option value="ms2">m/s²</option></select></label>
           <label className="lbl">Device timestamp unit<select className="field" value={st.timestampUnit} onChange={(e) => updateSettings({ timestampUnit: e.target.value as Settings["timestampUnit"] })}><option value="ms">milliseconds</option><option value="us">microseconds</option><option value="s">seconds</option></select></label>
           <label className="lbl">Firmware sensor IDs<select className="field" value={st.sensorIdBase} onChange={(e) => updateSettings({ sensorIdBase: Number(e.target.value) as 0 | 1 })}><option value={1}>1–3 → Sensor 1–3</option><option value={0}>0–2 → Sensor 1–3</option></select></label>
-          <Button variant="outline" size="sm" className="btn" onClick={() => updateSettings({ columns: "timestamp,id,ax,ay,az", timestampUnit: "ms", sensorIdBase: 1 })}>Five-field protocol</Button>
+          <Button variant="outline" size="sm" className="btn" onClick={() => updateSettings(STREAM_PROTOCOL)}>Five-field protocol</Button>
           <Button variant="outline" size="sm" className="btn" onClick={() => updateSettings({ columns: "timestamp_us,sample,sensor_id,ax,ay,az,gx,gy,gz,temperature_C", timestampUnit: "us" })}>Extended CSV protocol</Button>
         </fieldset>
         <p className="mt-2 text-[11px] text-muted-foreground">Device timestamps are preserved and normalized to milliseconds, not host receive time. A timestamp_us/ms/s column fixes its time unit explicitly. Stored acceleration is g. Select sensor IDs and incoming units to match the firmware; these are never guessed. Disconnect to change the protocol.</p>

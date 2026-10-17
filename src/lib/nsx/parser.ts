@@ -1,5 +1,7 @@
 import { G, type Sample, type SensorId } from "./types";
 
+export const STREAM_PROTOCOL = { delimiter: ",", columns: "timestamp_us,sensor_id,ax_g,ay_g,az_g", timestampUnit: "us", sensorIdBase: 1, inputUnit: "g" } as const;
+
 export interface ProtocolConfig {
   delimiter: string;
   columns: string;
@@ -36,6 +38,7 @@ export function parseLine(raw: string, cfg: ProtocolConfig): ParseResult {
   if (/^STATUS(?:,|:|$)/i.test(line)) {
     const sensors: Partial<Record<SensorId, boolean>> = {};
     const tokens = line.slice(6).replace(/^[:,]/, "").split(",");
+    if (!tokens.some((token) => token.trim())) return error("Missing STATUS sensor entries");
     for (const token of tokens) {
       const m = /^\s*S([0-3])\s*=\s*(OK|FAIL|1|0|TRUE|FALSE|FOUND|NOT_FOUND)\s*$/i.exec(token);
       if (!m) return error("Malformed STATUS entry");
@@ -87,8 +90,13 @@ export function parseLine(raw: string, cfg: ProtocolConfig): ParseResult {
   const timeColumn = columns[timeIndex];
   const timeUnit = timeColumn.endsWith("_us") ? "us" : timeColumn.endsWith("_ms") ? "ms" : timeColumn.endsWith("_s") ? "s" : cfg.timestampUnit ?? "ms";
   const timestamp = record.timestamp * (timeUnit === "us" ? 0.001 : timeUnit === "s" ? 1000 : 1);
-  const scale = cfg.inputUnit === "ms2" ? 1 / G : 1;
-  const sample = { timestamp, sensorId, ax: record.ax * scale, ay: record.ay * scale, az: record.az * scale };
+  // Explicit per-column units take precedence over legacy incoming-unit settings.
+  const acceleration = (key: string) => {
+    const column = columns[keys.indexOf(key)];
+    const unit = column.endsWith("_g") ? "g" : column.endsWith("_ms2") ? "ms2" : cfg.inputUnit;
+    return record[key] * (unit === "ms2" ? 1 / G : 1);
+  };
+  const sample = { timestamp, sensorId, ax: acceleration("ax"), ay: acceleration("ay"), az: acceleration("az") };
   return Object.values(sample).every(Number.isFinite) ? { kind: "sample", sample, detectedSensorId: record.sensorId } : error("Normalization overflow", record.sensorId);
 }
 
