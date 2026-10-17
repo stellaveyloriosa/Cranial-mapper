@@ -27,7 +27,8 @@ export function parseCsv(text: string, cfg: ProtocolConfig = { delimiter: ",", c
   const header = lines[0].toLowerCase().split(",").map((h) => h.trim());
   const hasHeader = header.some((h) => /^(timestamp(?:_ms|_us|_s)?|t)$/.test(h));
   const unit = hasHeader && header.some((h) => /^a[xyz]_ms2$/.test(h)) ? "ms2" : hasHeader && header.some((h) => /^a[xyz]_g$/.test(h)) ? "g" : cfg.inputUnit ?? "unknown";
-  const protocol = { ...cfg, ...(hasHeader ? { columns: header.join(","), delimiter: "," } : {}), inputUnit: unit === "unknown" ? "g" as const : unit };
+  const canonicalExport = header.join(",") === "timestamp_ms,sensor_id,ax_g,ay_g,az_g";
+  const protocol = { ...cfg, ...(hasHeader ? { columns: header.join(","), delimiter: "," } : {}), ...(canonicalExport ? { sensorIdBase: 1 as const } : {}), inputUnit: unit === "unknown" ? "g" as const : unit };
   const samples: Sample[] = [], errors: string[] = [];
   for (let i = hasHeader ? 1 : 0; i < lines.length; i++) {
     const result = parseLine(lines[i], protocol);

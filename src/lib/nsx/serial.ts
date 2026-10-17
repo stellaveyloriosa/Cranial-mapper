@@ -16,6 +16,7 @@ let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
 let keepReading = false;
 let connecting = false;
 let closing: Promise<void> | null = null;
+let connectionEpoch = 0;
 
 const PREVIEW_MAX = 9000;
 
@@ -25,18 +26,26 @@ export async function connect() {
   try { await connectPort(); } finally { connecting = false; }
 }
 async function connectPort() {
+  const epoch = ++connectionEpoch;
   const st = get();
   if (!st.serial.supported) throw new Error("Web Serial is not available in this browser.");
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    port = (await (navigator as any).serial.requestPort()) as SPort;
+    const selected = (await (navigator as any).serial.requestPort()) as SPort;
+    if (epoch !== connectionEpoch) return;
+    port = selected;
   } catch (e) {
     const msg = (e as Error).name === "NotFoundError" ? "No port selected." : (e as Error).message;
     set({ serial: { ...get().serial, error: msg } });
     return;
   }
   try {
-    await port.open({ baudRate: st.settings.baud });
+    const openingPort = port;
+    await openingPort.open({ baudRate: st.settings.baud });
+    if (epoch !== connectionEpoch) {
+      try { await openingPort.close(); } catch { /* Port already released. */ }
+      return;
+    }
   } catch (e) {
     const err = e as Error;
     const msg = /already open|Failed to open|NetworkError|InvalidState/i.test(err.message + err.name)
@@ -126,6 +135,7 @@ export function handleLines(lines: string[], receivedAt = Date.now()) {
 }
 
 export async function disconnect() {
+  connectionEpoch++;
   if (closing) return closing;
   closing = releasePort();
   try { await closing; } finally { closing = null; }

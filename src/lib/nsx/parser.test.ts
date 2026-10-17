@@ -53,6 +53,10 @@ describe("canonical protocol validation", () => {
     const serial = parseLine(row, protocol);
     expect(parseCsv(row, protocol).samples).toEqual(serial.kind === "sample" ? [serial.sample] : []);
   });
+  it("canonical exported IDs remain one-based regardless of wire settings", () => {
+    const samples = [1, 2, 3].map((sensorId) => ({ timestamp: 1, sensorId: sensorId as 1 | 2 | 3, ax: 1, ay: 0, az: 0 }));
+    expect(parseCsv(rawCsv(samples), { ...cfg, sensorIdBase: 0, inputUnit: "ms2" }).samples).toEqual(samples);
+  });
   it("buffers sample and CRLF boundaries split across reads", () => {
     const buffer = new LineBuffer();
     expect(buffer.push("10,1,0,")).toEqual([]);

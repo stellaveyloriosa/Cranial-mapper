@@ -113,4 +113,16 @@ describe("shared validated acquisition", () => {
     expect(get().acquiring).toBe(false);
     expect(get().experiment?.acqEnd).toBeTruthy();
   });
+  it("does not revive a connection canceled while the picker is open", async () => {
+    let resolvePort: ((value: unknown) => void) | undefined;
+    let openCount = 0;
+    Object.defineProperty(navigator, "serial", { configurable: true, value: { requestPort: () => new Promise((resolve) => { resolvePort = resolve; }) } });
+    set({ serial: { ...get().serial, connected: false } });
+    const pending = connect();
+    await disconnect();
+    resolvePort?.({ open: async () => { openCount++; }, close: async () => {}, readable: null, getInfo: () => ({}) });
+    await pending;
+    expect(openCount).toBe(0);
+    expect(get().serial.connected).toBe(false);
+  });
 });

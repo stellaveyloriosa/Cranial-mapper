@@ -125,19 +125,16 @@ export function useNsx() {
 }
 
 export function log(level: LogEntry["level"], msg: string) {
-  state.log = [{ at: new Date().toISOString(), level, msg }, ...state.log].slice(0, 500);
-  emit();
+  set({ log: [{ at: new Date().toISOString(), level, msg }, ...state.log].slice(0, 500) });
 }
 
 let initialized = false;
 export async function initStore() {
   if (initialized || typeof window === "undefined") return;
   initialized = true;
-  state.settings = loadSettings();
-  state.serial.supported = "serial" in navigator;
-  state.serial.lastConnected = localStorage.getItem("nsx.lastConnected");
+  set({ settings: loadSettings(), serial: { ...state.serial, supported: "serial" in navigator, lastConnected: localStorage.getItem("nsx.lastConnected") } });
   try {
-    state.experiments = (await dbListExperiments()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    set({ experiments: (await dbListExperiments()).sort((a, b) => b.createdAt.localeCompare(a.createdAt)) });
   } catch (e) {
     log("error", `IndexedDB unavailable: ${(e as Error).message}`);
   }
@@ -148,9 +145,9 @@ export function updateSettings(p: Partial<Settings>) {
   if (state.serial.connected && ["baud", "columns", "delimiter", "inputUnit", "timestampUnit", "sensorIdBase"].some((key) => key in p)) {
     throw new Error("Disconnect before changing the acquisition protocol");
   }
-  state.settings = { ...state.settings, ...p };
-  localStorage.setItem(SKEY, JSON.stringify(state.settings));
-  emit();
+  const settings = { ...state.settings, ...p };
+  localStorage.setItem(SKEY, JSON.stringify(settings));
+  set({ settings });
 }
 
 export function newExperiment(partial: Partial<Experiment> = {}): Experiment {
@@ -223,6 +220,5 @@ export async function duplicateExperiment(id: string) {
 }
 export function addProcessingOp(op: string, settings: Record<string, unknown>) {
   if (!state.experiment) return;
-  state.experiment = { ...state.experiment, processingLog: [...state.experiment.processingLog, { at: new Date().toISOString(), op, settings }].slice(-200) };
-  emit();
+  set({ experiment: { ...state.experiment, processingLog: [...state.experiment.processingLog, { at: new Date().toISOString(), op, settings }].slice(-200) } });
 }

@@ -28,9 +28,9 @@ function Hardware() {
       {sr.error && <div className="notice border-destructive/40">{sr.error}</div>}
       <Panel title="ESP32 USB serial" right={<>
         <label className="lbl">Baud rate<select className="field" value={s.settings.baud} disabled={sr.connected} onChange={(e) => updateSettings({ baud: +e.target.value })}>{[9600, 57600, 115200, 230400, 460800, 921600].map((b) => <option key={b}>{b}</option>)}</select></label>
-        {!sr.connected ? <Button variant="outline" size="sm" className="btn btn-primary" disabled={!sr.supported} onClick={run(connect)}>Select port & connect ESP32</Button> : <Button variant="outline" size="sm" className="btn btn-danger" onClick={run(disconnect)}>Disconnect (release port)</Button>}
+        {!sr.connected ? <Button size="sm" disabled={!sr.supported} onClick={run(connect)}>Select port & connect ESP32</Button> : <Button variant="outline" size="sm" className="btn btn-danger" onClick={run(disconnect)}>Disconnect (release port)</Button>}
       </>}>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           <Metric label="Status" value={sr.connected ? "Connected" : "Disconnected"} hint={sr.portLabel} />
           <Metric label="Lines received" value={sr.lines} />
           <Metric label="Valid samples" value={sr.validSamples} />
@@ -38,7 +38,7 @@ function Hardware() {
           <Metric label="Diagnostic text" value={sr.textLines} />
           <Metric label="Firmware" value={<span className="text-sm">{sr.firmware ?? "not reported"}</span>} hint={sr.reportedRate ? `reports ${sr.reportedRate} Hz` : undefined} />
         </div>
-        {sr.connected && sr.lines > 20 && sr.validSamples === 0 && <div className="notice mt-3">Lines are arriving but none match the configured data format ({s.settings.columns}). The firmware is likely printing diagnostic text. Update the firmware to the documented protocol or change the column map in Settings.</div>}
+        {sr.connected && sr.lines > 20 && sr.validSamples === 0 && <div className="notice mt-3">No valid samples for the configured format ({s.settings.columns}). Check raw lines and rejection reasons below, then match the column order, ID base and units in Settings.</div>}
       </Panel>
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Sensor status">
@@ -51,7 +51,7 @@ function Hardware() {
         </Panel>
         <Panel title="Acquisition">
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" className="btn btn-primary" disabled={!sr.connected || s.acquiring} onClick={run(startAcquisition)}>Start acquisition</Button>
+            <Button size="sm" disabled={!sr.connected || s.acquiring} onClick={run(startAcquisition)}>Start acquisition</Button>
             <Button variant="outline" size="sm" className="btn" disabled={!s.acquiring} onClick={() => pauseAcquisition(!s.paused)}>{s.paused ? "Resume" : "Pause"}</Button>
             <Button variant="outline" size="sm" className="btn" disabled={!s.acquiring} onClick={stopAcquisition}>Stop</Button>
             <Button variant="outline" size="sm" className="btn" disabled={s.acquiring || !s.experiment || !s.samples.length} onClick={run(async () => { await saveExperiment(); toast.success("Experiment saved"); })}>Save experiment</Button>
