@@ -18,8 +18,9 @@ function tx<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectStore) 
       new Promise<T>((res, rej) => {
         const t = db.transaction(store, mode);
         const req = fn(t.objectStore(store));
-        req.onsuccess = () => res(req.result);
-        req.onerror = () => rej(req.error);
+        t.oncomplete = () => { db.close(); res(req.result); };
+        t.onerror = () => { db.close(); rej(t.error ?? req.error); };
+        t.onabort = () => { db.close(); rej(t.error ?? new Error("Storage transaction aborted")); };
       }),
   );
 }
@@ -30,4 +31,21 @@ export const dbDeleteExperiment = async (id: string) => {
   await tx("datasets", "readwrite", (s) => s.delete(id));
 };
 export const dbSaveDataset = (id: string, samples: Sample[]) => tx("datasets", "readwrite", (s) => s.put(samples, id));
-export const dbLoadDataset = (id: string) => tx<Sample[] | undefined>("datasets", "readonly", (s) => s.get(id) as IDBRequest<Sample[] | undefined>);
+export const dbLoadDataset = async (id: string): Promise<Sample[] | undefined> => {
+  const rows = await tx<(Sample & { t?: number; s?: Sample["sensorId"] })[] | undefined>("datasets", "readonly", (s) => s.get(id));
+  // Compatibility boundary for existing five-field recordings; never rewrite their values.
+  return rows?.map((row) => ({ timestamp: row.timestamp ?? row.t ?? NaN, sensorId: row.sensorId ?? row.s ?? 1, ax: row.ax, ay: row.ay, az: row.az }));
+};
+
+/** Metadata and raw data commit together, not as two independently successful writes. */
+export async function dbSaveRecording(exp: Experiment, samples: Sample[]) {
+  const db = await open();
+  return new Promise<void>((resolve, reject) => {
+    const transaction = db.transaction(["experiments", "datasets"], "readwrite");
+    transaction.objectStore("experiments").put(exp);
+    transaction.objectStore("datasets").put(samples, exp.id);
+    transaction.oncomplete = () => { db.close(); resolve(); };
+    transaction.onerror = () => { db.close(); reject(transaction.error); };
+    transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error("Recording save aborted")); };
+  });
+}

@@ -1,11 +1,15 @@
 import { useSyncExternalStore } from "react";
 import type { DataSource, Experiment, Sample, SensorId, Settings } from "./types";
 import { dbDeleteExperiment, dbListExperiments, dbLoadDataset, dbSaveDataset, dbSaveExperiment } from "./db";
+import { dbSaveRecording } from "./db";
+import type { ParseResult } from "./parser";
 
 export const defaultSettings: Settings = {
   baud: 115200,
   delimiter: ",",
   columns: "t,id,ax,ay,az",
+  timestampUnit: "ms",
+  sensorIdBase: 1,
   inputUnit: "g",
   displayUnit: "g",
   nominalRateHz: 100,
@@ -48,6 +52,9 @@ export interface NsxState {
     reportedRate: number | null;
     sensorStatus: Partial<Record<SensorId, boolean>>;
     lastSampleAt: Partial<Record<SensorId, number>>;
+    latestSample: Partial<Record<SensorId, Sample>>;
+    sampleCounts: Partial<Record<SensorId, number>>;
+    protocolDiagnostics: { raw: string; result: ParseResult }[];
   };
   console: string[];
   acquiring: boolean;
@@ -78,7 +85,7 @@ let state: NsxState = {
   experiments: [],
   serial: {
     supported: false, connected: false, portLabel: "", error: null, lastConnected: null, lines: 0, validSamples: 0,
-    parseErrors: 0, textLines: 0, firmware: null, reportedRate: null, sensorStatus: {}, lastSampleAt: {},
+    parseErrors: 0, textLines: 0, firmware: null, reportedRate: null, sensorStatus: {}, lastSampleAt: {}, latestSample: {}, sampleCounts: {}, protocolDiagnostics: [],
   },
   console: [],
   acquiring: false,
@@ -105,7 +112,7 @@ function emit() {
 }
 export function set(patch: Partial<NsxState> | ((s: NsxState) => Partial<NsxState>)) {
   const p = typeof patch === "function" ? patch(state) : patch;
-  Object.assign(state, p);
+  state = { ...state, ...p };
   emit();
 }
 export const get = () => state;
@@ -138,6 +145,9 @@ export async function initStore() {
 }
 
 export function updateSettings(p: Partial<Settings>) {
+  if (state.serial.connected && ["baud", "columns", "delimiter", "inputUnit", "timestampUnit", "sensorIdBase"].some((key) => key in p)) {
+    throw new Error("Disconnect before changing the acquisition protocol");
+  }
   state.settings = { ...state.settings, ...p };
   localStorage.setItem(SKEY, JSON.stringify(state.settings));
   emit();
@@ -168,22 +178,27 @@ export function newExperiment(partial: Partial<Experiment> = {}): Experiment {
 }
 
 export function setActive(exp: Experiment | null, samples: Sample[], source: DataSource | null) {
+  if (state.acquiring) throw new Error("Stop acquisition before replacing the active experiment");
   set({ experiment: exp, samples, source });
 }
 
 export async function saveExperiment(exp = state.experiment) {
   if (!exp) throw new Error("No active experiment");
-  await dbSaveExperiment(exp);
-  await dbSaveDataset(exp.id, state.samples);
+  if (state.acquiring) throw new Error("Stop acquisition before saving");
+  if (state.experiment?.id !== exp.id) throw new Error("Only the active experiment can be saved");
+  if (exp.source === "live" && exp.acqStart && !exp.acqEnd) throw new Error("Stop acquisition before saving");
+  const samples = state.samples.map((sample) => ({ ...sample }));
+  await dbSaveRecording(exp, samples);
   const others = state.experiments.filter((e) => e.id !== exp.id);
-  set({ experiments: [exp, ...others].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), experiment: exp });
-  log("info", `Saved ${exp.id} (${state.samples.length} samples)`);
+  set({ experiments: [exp, ...others].sort((a, b) => b.createdAt.localeCompare(a.createdAt)), ...(state.experiment?.id === exp.id ? { experiment: exp } : {}) });
+  log("info", `Saved ${exp.id} (${samples.length} samples)`);
 }
 export async function saveMeta(exp: Experiment) {
   await dbSaveExperiment(exp);
   set((s) => ({ experiments: s.experiments.map((e) => (e.id === exp.id ? exp : e)), experiment: s.experiment?.id === exp.id ? exp : s.experiment }));
 }
 export async function openExperiment(id: string) {
+  if (state.acquiring) throw new Error("Stop acquisition before opening another experiment");
   const exp = state.experiments.find((e) => e.id === id);
   if (!exp) return;
   const data = (await dbLoadDataset(id)) ?? [];
@@ -191,6 +206,7 @@ export async function openExperiment(id: string) {
   log("info", `Opened ${id}`);
 }
 export async function deleteExperiment(id: string) {
+  if (state.acquiring && state.experiment?.id === id) throw new Error("Stop acquisition before deleting the active experiment");
   await dbDeleteExperiment(id);
   set((s) => ({ experiments: s.experiments.filter((e) => e.id !== id), ...(s.experiment?.id === id ? { experiment: null, samples: [], source: null } : {}) }));
   log("warn", `Deleted ${id}`);
