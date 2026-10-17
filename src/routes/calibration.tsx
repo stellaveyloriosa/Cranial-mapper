@@ -26,7 +26,7 @@ function Cal() {
     const out = {} as Calibration["offsets"];
     const stats: Record<number, { n: number; sd: number }> = {};
     for (const id of [1, 2, 3] as SensorId[]) {
-      const seg = samples.filter((x) => x.s === id && x.t >= a && x.t <= b);
+      const seg = samples.filter((x) => x.sensorId === id && x.timestamp >= a && x.timestamp <= b);
       // Offset relative to the expected stationary reading (0,0,1 g with Z up)
       out[id] = { ax: mean(seg.map((x) => x.ax)), ay: mean(seg.map((x) => x.ay)), az: mean(seg.map((x) => x.az)) - 1 };
       const r = seg.map((x) => x.az); const m = mean(r);

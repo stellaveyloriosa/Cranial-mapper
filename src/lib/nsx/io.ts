@@ -1,3 +1,4 @@
+import { parseLine, type ProtocolConfig } from "./parser";
 import type { Experiment, Sample, SensorId } from "./types";
 
 export function download(name: string, content: BlobPart, type = "text/plain") {
@@ -16,36 +17,24 @@ export function toCsv(header: string[], rows: (string | number)[][]) {
 }
 
 export function rawCsv(samples: Sample[]) {
-  return toCsv(["timestamp_ms", "sensor_id", "ax_g", "ay_g", "az_g"], samples.map((s) => [s.t, s.s, s.ax, s.ay, s.az]));
+  return toCsv(["timestamp_ms", "sensor_id", "ax_g", "ay_g", "az_g"], samples.map((s) => [s.timestamp, s.sensorId, s.ax, s.ay, s.az]));
 }
 
-/** Import CSV with header containing timestamp/sensor/ax/ay/az (case-insensitive) or 5 unlabeled columns. */
-export function parseCsv(text: string): { samples: Sample[]; errors: string[]; unit: "g" | "ms2" | "unknown" } {
-  const lines = text.split(/\r?\n/).filter((l) => l.trim());
-  const errors: string[] = [];
+/** CSV import shares the serial validator; header explicitly supplies field/time mapping. */
+export function parseCsv(text: string, cfg: ProtocolConfig = { delimiter: ",", columns: "t,id,ax,ay,az" }): { samples: Sample[]; errors: string[]; unit: "g" | "ms2" | "unknown" } {
+  const lines = text.split(/\r\n|\r|\n/).filter((l) => l.trim());
   if (!lines.length) return { samples: [], errors: ["File is empty"], unit: "unknown" };
-  let idx = { t: 0, s: 1, ax: 2, ay: 3, az: 4 };
-  let start = 0;
-  let unit: "g" | "ms2" | "unknown" = "unknown";
-  const head = lines[0].toLowerCase().split(",").map((h) => h.trim());
-  if (head.some((h) => /[a-z]/.test(h))) {
-    const find = (re: RegExp) => head.findIndex((h) => re.test(h));
-    idx = { t: find(/time|^t$|ms/), s: find(/sensor|^id$|^s$/), ax: find(/^ax|x/), ay: find(/^ay|y/), az: find(/^az|z/) };
-    if (Object.values(idx).some((v) => v < 0)) return { samples: [], errors: [`Header must contain timestamp, sensor id, ax, ay, az. Found: ${head.join(", ")}`], unit };
-    unit = head.some((h) => /m\/?s|ms2/.test(h) && /a[xyz]/.test(h)) ? "ms2" : head.some((h) => /_g$|\(g\)/.test(h)) ? "g" : "unknown";
-    start = 1;
+  const header = lines[0].toLowerCase().split(",").map((h) => h.trim());
+  const hasHeader = header.some((h) => /^(timestamp(?:_ms|_us|_s)?|t)$/.test(h));
+  const unit = hasHeader && header.some((h) => /^a[xyz]_ms2$/.test(h)) ? "ms2" : hasHeader && header.some((h) => /^a[xyz]_g$/.test(h)) ? "g" : cfg.inputUnit ?? "unknown";
+  const canonicalExport = header.join(",") === "timestamp_ms,sensor_id,ax_g,ay_g,az_g";
+  const protocol = { ...cfg, ...(hasHeader ? { columns: header.join(","), delimiter: "," } : {}), ...(canonicalExport ? { sensorIdBase: 1 as const } : {}), inputUnit: unit === "unknown" ? "g" as const : unit };
+  const samples: Sample[] = [], errors: string[] = [];
+  for (let i = hasHeader ? 1 : 0; i < lines.length; i++) {
+    const result = parseLine(lines[i], protocol);
+    if (result.kind === "sample") samples.push(result.sample);
+    else if (result.kind === "error" && errors.length < 20) errors.push(`Line ${i + 1}: ${result.error}`);
   }
-  const samples: Sample[] = [];
-  for (let i = start; i < lines.length; i++) {
-    const p = lines[i].split(",");
-    const v = { t: +p[idx.t], s: +p[idx.s], ax: +p[idx.ax], ay: +p[idx.ay], az: +p[idx.az] };
-    if (![v.t, v.s, v.ax, v.ay, v.az].every(isFinite) || ![1, 2, 3].includes(v.s)) {
-      if (errors.length < 20) errors.push(`Line ${i + 1}: invalid row "${lines[i].slice(0, 60)}"`);
-      continue;
-    }
-    samples.push({ ...v, s: v.s as SensorId });
-  }
-  if (errors.length >= 20) errors.push("…further errors suppressed");
   return { samples, errors, unit };
 }
 
@@ -61,7 +50,7 @@ export function demoSamples(): Sample[] {
       const ts = t / 1000;
       const decay = ts > 14 ? Math.exp(-(ts - 14) * 1.2) : 1;
       const v = amp[s] * decay * Math.sin(2 * Math.PI * 12.5 * ts) + 0.01 * Math.sin(2 * Math.PI * 4 * ts) + 0.004 * rnd();
-      out.push({ t, s, ax: v * 0.4 + 0.002 * rnd(), ay: v * 0.3 + 0.002 * rnd(), az: 1 + v });
+      out.push({ timestamp: t, sensorId: s, ax: v * 0.4 + 0.002 * rnd(), ay: v * 0.3 + 0.002 * rnd(), az: 1 + v });
     }
   }
   return out;

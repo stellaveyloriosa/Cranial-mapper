@@ -13,4 +13,7 @@
 - NeuroSense-X runs fully in the browser (no backend): state in `src/lib/nsx/store.ts`, experiments/datasets in IndexedDB, settings in localStorage — keeps the app usable offline and lets a FastAPI backend be added later.
 - All signal math lives in `src/lib/nsx/dsp.ts` with tests in `dsp.test.ts` — single, verifiable source for scientific calculations.
 - Raw samples are stored in g and never mutated; processing always derives copies — preserves raw data integrity.
+- Canonical samples use timestamp (device milliseconds) and sensorId (1–3); parser.ts is the single CSV/serial validator with explicit wire-unit and ID-base normalization — prevents competing interpretations.
+- Preview and recordings share validated ingress; live stream selection is explicit, and recording replacement/protocol changes are guarded during acquisition — prevents cross-experiment contamination.
+- Save recording metadata and a raw-sample snapshot in one IndexedDB transaction; load legacy t/s fields only at the storage boundary — preserves existing recordings and atomic ownership.
 - Charts use ECharts loaded lazily in the browser (`EChart.tsx`) — avoids SSR issues and gives zoom/pan/PNG export.

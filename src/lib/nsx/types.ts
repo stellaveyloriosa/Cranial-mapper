@@ -8,10 +8,10 @@ export const AXES: { id: Axis; label: string }[] = [
   { id: "res", label: "Resultant" },
 ];
 
-/** One raw sample. Acceleration stored in g exactly as received (raw, never modified). */
+/** Canonical validated sample: device acquisition time in ms, acceleration normalized to g. */
 export interface Sample {
-  t: number; // ms from acquisition stream
-  s: SensorId;
+  timestamp: number;
+  sensorId: SensorId;
   ax: number;
   ay: number;
   az: number;
@@ -54,12 +54,16 @@ export interface Experiment {
   decayStartMs: number | null;
   calibration: Calibration | null;
   processingLog: { at: string; op: string; settings: Record<string, unknown> }[];
+  acquisitionProtocol?: { columns: string; delimiter: string; inputUnit: "g" | "ms2"; timestampUnit: "ms" | "us" | "s"; sensorIdBase: 0 | 1; timestampSource: "device"; storedUnit: "g"; firmware: string | null };
+  acquisitionEvents?: { at: string; action: "start" | "pause" | "resume" | "stop" }[];
 }
 
 export interface Settings {
   baud: number;
   delimiter: string;
   columns: string; // e.g. "t,id,ax,ay,az"
+  timestampUnit: "ms" | "us" | "s";
+  sensorIdBase: 0 | 1;
   inputUnit: "g" | "ms2";
   displayUnit: "g" | "ms2";
   nominalRateHz: number;

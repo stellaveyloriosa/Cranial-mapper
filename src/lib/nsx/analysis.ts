@@ -25,8 +25,8 @@ export interface SensorAnalysis {
 
 export function analyseDataset(samples: Sample[], st: Settings, axis: Axis, labels: Record<SensorId, string>, offsets?: Partial<Record<SensorId, { ax: number; ay: number; az: number }>>): SensorAnalysis[] {
   return SENSOR_IDS.map((id) => {
-    const series = samples.filter((x) => x.s === id);
-    const fs = measuredRate(series.map((x) => x.t));
+    const series = samples.filter((x) => x.sensorId === id);
+    const fs = measuredRate(series.map((x) => x.timestamp));
     const q = quality(series, st.satLimitG);
     const pr = processSeries(series, axis, st, fs, offsets?.[id]);
     const u = st.displayUnit;
@@ -55,18 +55,18 @@ export function analyseDataset(samples: Sample[], st: Settings, axis: Axis, labe
 }
 
 /** Active dataset: saved/acquired samples, otherwise the live preview buffer. */
-export function useActiveData() {
+export function useActiveData(mode: "active" | "stream" = "active") {
   const s = useNsx();
-  const usingPreview = s.samples.length === 0 && s.preview.length > 0;
+  const usingPreview = s.serial.connected && (mode === "stream" || !s.experiment);
   const samples = usingPreview ? s.preview : s.samples;
   const source = usingPreview ? "live" : s.source;
   return { samples, source, usingPreview, state: s };
 }
 
-export function useAnalysis(axis: Axis = "res") {
-  const { samples, source, usingPreview, state } = useActiveData();
-  const labels = state.experiment?.sensorLabels ?? state.settings.sensorLabels;
-  const cal = state.experiment?.calibration;
+export function useAnalysis(axis: Axis = "res", mode: "active" | "stream" = "active") {
+  const { samples, source, usingPreview, state } = useActiveData(mode);
+  const labels = (usingPreview ? undefined : state.experiment?.sensorLabels) ?? state.settings.sensorLabels;
+  const cal = usingPreview ? undefined : state.experiment?.calibration;
   const offsets = cal?.applied ? cal.offsets : undefined;
   const sensors = useMemo(
     () => analyseDataset(samples, state.settings, axis, labels, offsets),
@@ -79,7 +79,7 @@ export function useAnalysis(axis: Axis = "res") {
 export function datasetSpan(samples: Sample[]) {
   if (!samples.length) return null;
   let a = Infinity, b = -Infinity;
-  for (const x of samples) { if (x.t < a) a = x.t; if (x.t > b) b = x.t; }
+  for (const x of samples) { if (x.timestamp < a) a = x.timestamp; if (x.timestamp > b) b = x.timestamp; }
   return { startMs: a, endMs: b, durS: (b - a) / 1000 };
 }
 

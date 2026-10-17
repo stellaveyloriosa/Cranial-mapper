@@ -7,6 +7,7 @@ import { Empty, fmt, Metric, Page, Panel, QualityTag, SourceTag, NO_MEDICAL } fr
 import { datasetSpan, useAnalysis, type SensorAnalysis } from "@/lib/nsx/analysis";
 import { unitLabel } from "@/lib/nsx/dsp";
 import { head } from "@/lib/nsx/head";
+import { useSensorStreams } from "@/lib/nsx/sensor-stream";
 import { openExperiment } from "@/lib/nsx/store";
 
 export const Route = createFileRoute("/")({
@@ -31,7 +32,8 @@ function Overview() {
   const { sensors, source, usingPreview, state, samples } = useAnalysis("res");
   const unit = unitLabel(state.settings.displayUnit);
   const span = datasetSpan(samples);
-  const valid = state.serial.connected ? sensors.filter((s) => s.series.length && state.serial.lastSampleAt[s.id] && Date.now() - state.serial.lastSampleAt[s.id]! < 3000).length : sensors.filter((s) => s.series.length).length;
+  const streamStatus = useSensorStreams();
+  const valid = state.serial.connected ? sensors.filter((s) => streamStatus(s.id) === "receiving").length : sensors.filter((s) => s.series.length).length;
   const top = sensors.filter((s) => s.peaks[0]).sort((a, b) => b.peaks[0].mag - a.peaks[0].mag)[0];
   const has = samples.length > 0;
   const fftOpt = useMemo(() => ({
