@@ -89,6 +89,7 @@ let state: NsxState = {
   version: 0,
 };
 
+const serverState = { ...state, serial: { ...state.serial } };
 const subs = new Set<() => void>();
 let scheduled = false;
 function emit() {
@@ -112,7 +113,7 @@ export function useNsx() {
   return useSyncExternalStore(
     (f) => (subs.add(f), () => subs.delete(f)),
     () => state,
-    () => state,
+    () => serverState,
   );
 }
 
