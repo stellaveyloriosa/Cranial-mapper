@@ -220,12 +220,13 @@ export function quality(series: Sample[], satG: number): QualityReport {
 /** Processed signal pipeline: raw (g) -> baseline -> filter -> display unit. Returns new arrays; raw untouched. */
 export function processSeries(series: Sample[], axis: Axis, st: Settings, fs: number, offsets?: { ax: number; ay: number; az: number }) {
   const t = series.map((x) => x.timestamp);
-  const raw = series.map((x) => {
+  const raw = series.map((x) => axisValue(x, axis));
+  const calibrated = series.map((x) => {
     if (!offsets) return axisValue(x, axis);
     const c = { ...x, ax: x.ax - offsets.ax, ay: x.ay - offsets.ay, az: x.az - offsets.az };
     return axisValue(c, axis);
   });
-  const base = removeBaseline(raw, t, st.baseline);
+  const base = removeBaseline(calibrated, t, st.baseline);
   const filt = isFinite(fs) ? applyFilter(base, fs, st.filter) : base;
   return { t, raw, processed: filt };
 }

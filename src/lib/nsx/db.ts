@@ -34,7 +34,12 @@ export const dbSaveDataset = (id: string, samples: Sample[]) => tx("datasets", "
 export const dbLoadDataset = async (id: string): Promise<Sample[] | undefined> => {
   const rows = await tx<(Sample & { t?: number; s?: Sample["sensorId"] })[] | undefined>("datasets", "readonly", (s) => s.get(id));
   // Compatibility boundary for existing five-field recordings; never rewrite their values.
-  return rows?.map((row) => ({ timestamp: row.timestamp ?? row.t ?? NaN, sensorId: row.sensorId ?? row.s ?? 1, ax: row.ax, ay: row.ay, az: row.az }));
+  return rows?.map((row) => {
+    const timestamp = row.timestamp ?? row.t;
+    const sensorId = row.sensorId ?? row.s;
+    if (timestamp === undefined || sensorId === undefined || ![1, 2, 3].includes(sensorId) || ![timestamp, row.ax, row.ay, row.az].every(Number.isFinite)) throw new Error("Stored dataset contains invalid samples");
+    return { timestamp, sensorId, ax: row.ax, ay: row.ay, az: row.az };
+  });
 };
 
 /** Metadata and raw data commit together, not as two independently successful writes. */
