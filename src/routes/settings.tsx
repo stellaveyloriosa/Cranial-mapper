@@ -4,7 +4,7 @@ import { Page, Panel } from "@/components/nsx/ui";
 import { useAnalysis } from "@/lib/nsx/analysis";
 import { head } from "@/lib/nsx/head";
 import { defaultSettings, updateSettings } from "@/lib/nsx/store";
-import type { SensorId, Settings } from "@/lib/nsx/types";
+import type { SensorId, Settings, SkullSite } from "@/lib/nsx/types";
 import { Button } from "@/components/ui/button";
 import { STREAM_PROTOCOL } from "@/lib/nsx/parser";
 
