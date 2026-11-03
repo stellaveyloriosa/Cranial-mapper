@@ -71,7 +71,7 @@ function Overview() {
             </div>
           </div>
         </Panel>
-        <Panel title="3D skull · RMS heat"><Skull3D height={220} values={sensors.map((s) => ({ id: s.id, label: s.label, value: s.rmsVib, quality: s.qualityStatus }))} positions={state.settings.sensorPositions} unit={unit} metricName="RMS vibration" /></Panel>
+        <Panel title="3D skull · vibration attenuation"><Skull3D height={260} /></Panel>
       </div>
       <MeasuredParametersStrip />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

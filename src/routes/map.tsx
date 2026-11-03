@@ -62,7 +62,7 @@ function MapPage() {
             </tbody></table>
           </Panel>
           <div className="notice-info">Marker values are directly measured. Click a marker to inspect it and reassign its position.</div>
-          <Panel title="3D skull · mechanical heat overlay"><Skull3D values={m.vals} positions={st.sensorPositions} unit={m.unitFor} metricName={m.name} /></Panel>
+          <Panel title="3D skull · vibration attenuation"><Skull3D /></Panel>
         </div>
       </div>
     </Page>
