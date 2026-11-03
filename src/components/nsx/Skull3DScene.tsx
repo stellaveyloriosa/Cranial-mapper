@@ -63,7 +63,8 @@ function Axes() {
   );
 }
 
-export default function Skull3DScene({ colors, markers, paths, debug, calibrate, simulated, onLoaded, onPick, onCanvas }: {
+export default function Skull3DScene({ colors, markers, paths, debug, calibrate, simulated, zoom = false, onLoaded, onPick, onCanvas }: {
+  zoom?: boolean;
   colors: Float32Array | null; markers: SceneMarker[]; paths: ScenePath[]; debug: boolean; calibrate: boolean; simulated: boolean;
   onLoaded: (s: LoadedSkull) => void; onPick: (p: V3) => void; onCanvas: (c: HTMLCanvasElement) => void;
 }) {
@@ -134,7 +135,7 @@ export default function Skull3DScene({ colors, markers, paths, debug, calibrate,
           </group>
         ))}
         {debug && <Axes />}
-        <OrbitControls target={[0, 0.02, 0]} enablePan={false} minDistance={0.2} maxDistance={1.5} />
+        <OrbitControls target={[0, 0.02, 0]} enablePan={false} enableZoom={zoom} minDistance={0.2} maxDistance={1.5} />
       </Canvas>
       {simulated && <div className="pointer-events-none absolute left-2 top-2 rounded border-2 border-demo bg-demo/20 px-2 py-0.5 text-xs font-black tracking-widest text-demo">SIMULATED</div>}
       {calibrate && <div className="pointer-events-none absolute right-2 top-2 rounded bg-primary px-2 py-0.5 text-[11px] text-primary-foreground">Click the skull to place marker</div>}

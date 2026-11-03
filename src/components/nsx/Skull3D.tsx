@@ -36,6 +36,8 @@ export function Skull3D({ height = 320 }: { height?: number }) {
   const [rec, setRec] = useState<SkullRecord>(emptyRec);
   const [mode, setMode] = useState<"measured" | "model">("measured");
   const [debug, setDebug] = useState(false);
+  const [full, setFull] = useState(false);
+  useEffect(() => { if (!full) return; const k = (e: KeyboardEvent) => e.key === "Escape" && setFull(false); window.addEventListener("keydown", k); document.body.style.overflow = "hidden"; return () => { window.removeEventListener("keydown", k); document.body.style.overflow = ""; }; }, [full]);
   const [calib, setCalib] = useState<SkullMarker | null>(null);
   const [fIdx, setFIdx] = useState(0);
   const [baseline, setBaseline] = useState<Sample[] | null>(null);
@@ -147,9 +149,10 @@ export function Skull3D({ height = 320 }: { height?: number }) {
   const has = samples.length > 0;
   return (
     <div className="flex flex-col gap-2 text-xs">
-      <div className="relative w-full overflow-hidden rounded-lg border border-panel-border bg-secondary/40" style={{ height }}>
+      <div className={full ? "fixed inset-0 z-50 bg-background p-2" : "relative w-full overflow-hidden rounded-lg border border-panel-border bg-secondary/40"} style={full ? undefined : { height: `clamp(240px, 55vh, ${Math.max(height, 420)}px)` }}>
+        <button className="btn absolute right-2 bottom-2 z-10 h-7" onClick={() => setFull(!full)}>{full ? "Close (Esc)" : "Expand workspace"}</button>
         {mounted && <Suspense fallback={<div className="grid h-full place-items-center text-muted-foreground">Loading 3D viewer…</div>}>
-          <Scene colors={colors} markers={has ? markers : markers.filter((m) => m.tx)} paths={has ? paths : []} debug={debug} calibrate={!!calib} simulated={simulated} onLoaded={setSkull} onPick={pick} onCanvas={(c) => (canvas.current = c)} />
+          <Scene colors={colors} markers={has ? markers : markers.filter((m) => m.tx)} paths={has ? paths : []} debug={debug} calibrate={!!calib} simulated={simulated} zoom={full} onLoaded={setSkull} onPick={pick} onCanvas={(c) => (canvas.current = c)} />
         </Suspense>}
         {!has && <div className="pointer-events-none absolute inset-x-0 bottom-2 text-center text-muted-foreground">No measured values — heat overlay hidden</div>}
         {mode === "model" && colors && <div className="pointer-events-none absolute inset-x-2 bottom-2 rounded bg-warning/90 px-2 py-1 text-center text-[11px] font-semibold text-background">Model from {fit!.n} measured points — not measured, not internal anatomy, not diagnostic</div>}
@@ -157,6 +160,7 @@ export function Skull3D({ height = 320 }: { height?: number }) {
       <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
         <span>{fmt(lo, 1)} dB</span><span className="h-2 flex-1 rounded" style={{ background: VIRIDIS_CSS }} /><span>{fmt(hi, 1)} dB</span>
       </div>
+      <div className="text-[11px] text-muted-foreground">Drag to rotate · scroll the page freely · use Expand workspace to zoom</div>
       <div className="text-[11px] text-muted-foreground">{refRow ? `dB ${refLabel}` : "No reference — no sensor above noise floor"} · grey = no data</div>
 
       <div className="flex flex-wrap items-center gap-2">
