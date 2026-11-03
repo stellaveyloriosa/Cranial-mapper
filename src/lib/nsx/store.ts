@@ -24,6 +24,7 @@ export const defaultSettings: Settings = {
   sensorLabels: { 1: "Sensor 1", 2: "Sensor 2", 3: "Sensor 3" },
   satLimitG: 1.99,
   sensorPositions: { 1: "left-temporal", 2: "right-temporal", 3: "occipital" },
+  skullSites: { 1: "left-temporal", 2: "right-temporal", 3: "frontal" },
 };
 
 export interface LogEntry { at: string; level: "info" | "warn" | "error"; msg: string }
@@ -148,6 +149,17 @@ export function updateSettings(p: Partial<Settings>) {
   const settings = { ...state.settings, ...p };
   localStorage.setItem(SKEY, JSON.stringify(settings));
   set({ settings });
+}
+
+/** Save 3D skull placement/metadata on the active experiment (persisted when the experiment is saved). */
+export async function updateExperimentSkull(skull: NonNullable<Experiment["skull"]>) {
+  const e = state.experiment;
+  if (!e) throw new Error("No experiment selected");
+  const next = { ...e, skull };
+  const saved = state.experiments.some((x) => x.id === e.id);
+  set((s) => ({ experiment: next, experiments: s.experiments.map((x) => (x.id === e.id ? next : x)) }));
+  if (saved) await dbSaveExperiment(next);
+  return saved;
 }
 
 export function newExperiment(partial: Partial<Experiment> = {}): Experiment {

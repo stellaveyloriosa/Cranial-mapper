@@ -39,6 +39,7 @@ function SettingsPage() {
             <div key={id} className="flex flex-col gap-2 rounded-md border p-2">
               <label className="lbl">Sensor {id} location label<input className="field" value={st.sensorLabels[id]} onChange={(e) => updateSettings({ sensorLabels: { ...st.sensorLabels, [id]: e.target.value } })} /></label>
               <label className="lbl">Map position<select className="field" value={st.sensorPositions[id]} onChange={(e) => updateSettings({ sensorPositions: { ...st.sensorPositions, [id]: e.target.value } })}>{Object.entries(POSITIONS).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}</select></label>
+              <label className="lbl">3D skull site<select className="field" value={(st.skullSites ?? {})[id]} onChange={(e) => updateSettings({ skullSites: { ...st.skullSites, [id]: e.target.value as SkullSite } })}><option value="left-temporal">Subject-left temporal</option><option value="right-temporal">Subject-right temporal</option><option value="frontal">Frontal midline</option><option value="ref">REF (next to TX)</option></select></label>
             </div>
           ))}
         </div>

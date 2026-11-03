@@ -55,6 +55,7 @@ export interface Experiment {
   calibration: Calibration | null;
   processingLog: { at: string; op: string; settings: Record<string, unknown> }[];
   acquisitionProtocol?: { columns: string; delimiter: string; inputUnit: "g" | "ms2"; timestampUnit: "ms" | "us" | "s"; sensorIdBase: 0 | 1; timestampSource: "device"; storedUnit: "g"; firmware: string | null };
+  skull?: SkullRecord;
   acquisitionEvents?: { at: string; action: "start" | "pause" | "resume" | "stop" }[];
 }
 
@@ -81,6 +82,16 @@ export interface Settings {
   sensorLabels: Record<SensorId, string>;
   satLimitG: number;
   sensorPositions: Record<SensorId, string>;
+  skullSites: Record<SensorId, SkullSite>;
+}
+
+export type SkullSite = "left-temporal" | "right-temporal" | "frontal" | "ref";
+export type SkullMarker = SkullSite | "tx";
+export interface SkullRecord {
+  placement: Partial<Record<SkullMarker, [number, number, number]>>; // centred model coords
+  headLengthCm: number;
+  tapeCm: Partial<Record<SensorId, number>>;
+  baselineId: string | null;
 }
 
 export const G = 9.80665;
