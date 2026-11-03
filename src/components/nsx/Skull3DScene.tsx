@@ -105,7 +105,7 @@ export default function Skull3DScene({ colors, markers, paths, debug, calibrate,
   );
   return (
     <div className="relative h-full w-full" data-scene-ready="1">
-      <Canvas camera={{ position: [0.32, 0.12, 0.42], fov: 35, near: 0.01, far: 10 }} dpr={[1, 2]} gl={{ preserveDrawingBuffer: true }} onCreated={({ gl }) => onCanvas(gl.domElement)}>
+      <Canvas camera={{ position: [0.5, 0.18, 0.62], fov: 35, near: 0.01, far: 10 }} dpr={[1, 2]} gl={{ preserveDrawingBuffer: true }} onCreated={({ gl }) => onCanvas(gl.domElement)}>
         <color attach="background" args={["#1c1f26"]} />
         <ambientLight intensity={0.6} />
         <directionalLight position={[1, 2, 2]} intensity={1.6} />

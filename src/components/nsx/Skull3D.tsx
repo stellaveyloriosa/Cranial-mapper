@@ -124,7 +124,7 @@ export function Skull3D({ height = 320 }: { height?: number }) {
   const simulated = source === "demo";
 
   const exportAll = async () => {
-    const c = canvas.current; if (!c) return toast.error("3D view not ready");
+    const c = canvas.current; if (!c) { toast.error("3D view not ready"); return; }
     const out = document.createElement("canvas"); out.width = c.width; out.height = c.height + 60;
     const x = out.getContext("2d")!; x.fillStyle = "#ffffff"; x.fillRect(0, 0, out.width, out.height); x.drawImage(c, 0, 0);
     x.fillStyle = "#111"; x.font = "14px sans-serif";
