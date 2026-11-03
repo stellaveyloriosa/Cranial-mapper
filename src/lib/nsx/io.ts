@@ -1,16 +1,41 @@
+import { toast } from "sonner";
 import { parseLine, type ProtocolConfig } from "./parser";
 import type { Experiment, Sample, SensorId } from "./types";
 
-export function download(name: string, content: BlobPart, type = "text/plain") {
-  const url = URL.createObjectURL(new Blob([content], { type }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+/** Saves a file with the correct MIME type and reports success/failure. Refuses empty content. */
+export function download(name: string, content: BlobPart | Blob, type = "text/plain", quiet = false) {
+  try {
+    const blob = content instanceof Blob ? content : new Blob([content], { type });
+    if (!blob.size) { toast.error(`${name}: nothing to export`); return false; }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    if (!quiet) toast.success(`Downloaded ${name}`);
+    return true;
+  } catch (e) { toast.error(`Could not create ${name}: ${(e as Error).message}`); return false; }
+}
+export function downloadDataUrl(name: string, dataUrl: string | null) {
+  if (!dataUrl) { toast.error("Image could not be captured"); return; }
+  const a = document.createElement("a"); a.href = dataUrl; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  toast.success(`Downloaded ${name}`);
 }
 export const fname = (exp: Experiment | null, kind: string, ext: string) =>
   `NeuroSenseX_${(exp?.id ?? "Unsaved").replace(/[^\w-]/g, "_")}_${kind}.${ext}`;
+
+export type Sheet = { name: string; header: string[]; rows: (string | number | null)[][] };
+/** XLSX workbook built from real tables; the library is loaded only when exporting. */
+export async function downloadXlsx(name: string, sheets: Sheet[]) {
+  const XLSX = await import("xlsx");
+  const wb = XLSX.utils.book_new();
+  for (const s of sheets) {
+    const ws = XLSX.utils.aoa_to_sheet([s.header, ...s.rows.slice(0, 1_048_000).map((r) => r.map((v) => (typeof v === "number" && !isFinite(v) ? null : v)))]);
+    ws["!cols"] = s.header.map((h) => ({ wch: Math.max(10, Math.min(60, h.length + 2)) }));
+    XLSX.utils.book_append_sheet(wb, ws, s.name.slice(0, 31));
+  }
+  const buf = XLSX.write(wb, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
+  return download(name, new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+}
 
 export function toCsv(header: string[], rows: (string | number)[][]) {
   return [header.join(","), ...rows.map((r) => r.map((v) => (typeof v === "number" ? (isFinite(v) ? v : "") : `"${String(v).replace(/"/g, '""')}"`)).join(","))].join("\n");

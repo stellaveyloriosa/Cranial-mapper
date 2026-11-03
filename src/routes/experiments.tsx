@@ -6,7 +6,8 @@ import { ImportCsvButton, DemoButton } from "@/components/nsx/DataActions";
 import { head } from "@/lib/nsx/head";
 import { deleteExperiment, duplicateExperiment, newExperiment, openExperiment, saveExperiment, set, setActive, useNsx } from "@/lib/nsx/store";
 import { dbLoadDataset } from "@/lib/nsx/db";
-import { download, fname, rawCsv } from "@/lib/nsx/io";
+import { download, downloadXlsx, fname, rawCsv } from "@/lib/nsx/io";
+import { experimentJson, experimentSheets } from "@/lib/nsx/exports";
 import { datasetSpan } from "@/lib/nsx/analysis";
 import type { Experiment } from "@/lib/nsx/types";
 
@@ -21,10 +22,12 @@ function Experiments() {
   const [confirm, setConfirm] = useState<string | null>(null);
   const upd = (p: Partial<Experiment>) => e && set({ experiment: { ...e, ...p } });
   const span = datasetSpan(s.samples);
-  const exportExp = async (x: Experiment) => {
+  const exportExp = async (x: Experiment, fmt: "csv" | "json" | "xlsx") => {
     const data = x.id === e?.id ? s.samples : (await dbLoadDataset(x.id)) ?? [];
-    download(fname(x, "Raw", "csv"), rawCsv(data), "text/csv");
-    download(fname(x, "Metadata", "json"), JSON.stringify({ ...x, samples: data.length, span: datasetSpan(data) }, null, 2), "application/json");
+    if (!data.length) { toast.error(`${x.id} has no stored samples to export`); return; }
+    if (fmt === "csv") download(fname(x, "RawData", "csv"), rawCsv(data), "text/csv");
+    else if (fmt === "json") download(fname(x, "Data", "json"), experimentJson(x, data), "application/json");
+    else await downloadXlsx(fname(x, "Dataset", "xlsx"), experimentSheets(x, data));
   };
   return (
     <Page title="Experiments" subtitle="Experiments and datasets are stored in this browser (IndexedDB) and survive page refreshes." actions={<>
@@ -53,7 +56,7 @@ function Experiments() {
                 <td className="flex flex-wrap gap-1">
                   <button className="btn h-6" onClick={() => openExperiment(x.id)}>Open</button>
                   <button className="btn h-6" onClick={() => duplicateExperiment(x.id)}>Duplicate</button>
-                  <button className="btn h-6" onClick={() => exportExp(x)}>Export</button>
+                  {(["csv", "json", "xlsx"] as const).map((k) => <button key={k} className="btn h-6" onClick={() => exportExp(x, k).catch((er) => toast.error((er as Error).message))}>{k.toUpperCase()}</button>)}
                   {confirm === x.id ? <><button className="btn btn-danger h-6" onClick={() => { deleteExperiment(x.id); setConfirm(null); }}>Confirm delete</button><button className="btn h-6" onClick={() => setConfirm(null)}>Cancel</button></> : <button className="btn btn-danger h-6" onClick={() => setConfirm(x.id)}>Delete</button>}
                 </td></tr>
             ))}

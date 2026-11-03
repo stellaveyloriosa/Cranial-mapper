@@ -4,7 +4,7 @@ import { HeadMap, POSITIONS } from "@/components/nsx/HeadMap";
 import { MapControls, useMapValues, type MapMetric } from "@/components/nsx/params";
 import { fmt, Page, Panel, QualityTag, SourceTag } from "@/components/nsx/ui";
 import { head } from "@/lib/nsx/head";
-import { download, fname } from "@/lib/nsx/io";
+import { download, downloadDataUrl, fname } from "@/lib/nsx/io";
 import { updateSettings } from "@/lib/nsx/store";
 import type { SensorId } from "@/lib/nsx/types";
 
@@ -41,12 +41,10 @@ function MapPage() {
   const st = m.state.settings;
   const s = m.sensors[sel - 1];
   const exportPng = async () => {
-    const url = await svgToPng("nsx-map-main");
-    if (!url) return;
-    const a = document.createElement("a"); a.href = url; a.download = fname(m.state.experiment, "ResonanceMap", "png"); a.click();
+    downloadDataUrl(fname(m.state.experiment, "ResonanceMap", "png"), await svgToPng("nsx-map-main"));
   };
   return (
-    <Page title="Mechanical Resonance Map" subtitle="Three directly measured locations. The map does not show internal anatomy, every point on the head, or any lesion." actions={<><SourceTag source={m.source} preview={m.usingPreview} /><MapControls {...{ metric, setMetric, freq, setFreq, band, setBand }} /><button className="btn" onClick={exportPng}>Export PNG</button><button className="btn" onClick={() => download(fname(m.state.experiment, "ResonanceMap", "json"), JSON.stringify({ metric: m.name, unit: m.unitFor, values: m.vals, positions: st.sensorPositions }, null, 2))}>Export values</button></>}>
+    <Page title="Mechanical Resonance Map" subtitle="Three directly measured locations. The map does not show internal anatomy, every point on the head, or any lesion." actions={<><SourceTag source={m.source} preview={m.usingPreview} /><MapControls {...{ metric, setMetric, freq, setFreq, band, setBand }} /><button className="btn" onClick={exportPng}>Export PNG</button><button className="btn" onClick={() => download(fname(m.state.experiment, "ResonanceMap", "json"), JSON.stringify({ experiment: m.state.experiment?.id ?? null, metric: m.name, unit: m.unitFor, values: m.vals, positions: st.sensorPositions }, null, 2), "application/json")}>Export values</button></>}>
       <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
         <Panel><HeadMap id="nsx-map-main" values={m.vals} positions={st.sensorPositions} unit={m.unitFor} metricName={m.name} onSelect={setSel} selected={sel} /></Panel>
         <div className="flex flex-col gap-4">
