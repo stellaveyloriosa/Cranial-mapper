@@ -4,6 +4,7 @@ import { EChart } from "@/components/nsx/EChart";
 import { MeasuredParametersStrip } from "@/components/nsx/params";
 import { DemoButton, ImportCsvButton } from "@/components/nsx/DataActions";
 import { Empty, fmt, Metric, Page, Panel, QualityTag, SourceTag, NO_MEDICAL } from "@/components/nsx/ui";
+import { Skull3D } from "@/components/nsx/Skull3D";
 import { datasetSpan, useAnalysis, type SensorAnalysis } from "@/lib/nsx/analysis";
 import { unitLabel } from "@/lib/nsx/dsp";
 import { head } from "@/lib/nsx/head";
@@ -48,6 +49,30 @@ function Overview() {
   return (
     <Page title="Overview" subtitle={NO_MEDICAL} actions={<><SourceTag source={source} preview={usingPreview} /><ImportCsvButton /><DemoButton /></>}>
       {source === "demo" && <div className="rounded-lg border-2 border-demo bg-demo/10 px-3 py-2 text-sm font-semibold text-demo">DEMO DATA — synthetic signals for interface demonstration. These are not measurements.</div>}
+      <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
+        <Panel title="Key readings now" right={<SourceTag source={source} preview={usingPreview} />}>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-lg border-2 border-analysis/50 bg-analysis/10 p-3">
+              <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Resonance frequency (candidate)</div>
+              <div className="mt-1 font-mono text-3xl font-bold">{top ? top.peaks[0].freq.toFixed(2) : "—"} <span className="text-base">Hz</span></div>
+              <div className="text-[11px] text-muted-foreground">{top ? `strongest spectral peak · S${top.id}; confirm with a sweep` : "no valid spectrum yet"}</div>
+            </div>
+            <div className="rounded-lg border-2 border-sensor-1/50 bg-sensor-1/10 p-3">
+              <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">RMS vibration (mean of sensors)</div>
+              {(() => { const v = sensors.map((s) => s.rmsVib).filter(isFinite); return <div className="mt-1 font-mono text-3xl font-bold">{v.length ? fmt(v.reduce((a, b) => a + b, 0) / v.length) : "—"} <span className="text-base">{unit}</span></div>; })()}
+              <div className="text-[11px] text-muted-foreground">processed signal, baseline removed</div>
+            </div>
+            <div className="rounded-lg border-2 border-primary/40 bg-primary/5 p-3">
+              <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Current frequency per sensor</div>
+              <div className="mt-1 space-y-0.5 font-mono text-sm">
+                {sensors.map((s) => <div key={s.id} className="flex justify-between"><span style={{ color: `var(--sensor-${s.id})` }}>S{s.id}</span><span>{s.peaks[0] ? `${s.peaks[0].freq.toFixed(2)} Hz` : "—"}</span><span className="text-muted-foreground">{fmt(s.rmsVib)} {unit}</span></div>)}
+              </div>
+              <div className="text-[11px] text-muted-foreground">dominant peak in latest FFT window</div>
+            </div>
+          </div>
+        </Panel>
+        <Panel title="3D skull · RMS heat"><Skull3D height={220} values={sensors.map((s) => ({ id: s.id, label: s.label, value: s.rmsVib, quality: s.qualityStatus }))} positions={state.settings.sensorPositions} unit={unit} metricName="RMS vibration" /></Panel>
+      </div>
       <MeasuredParametersStrip />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Metric label="ESP32 connection" value={state.serial.connected ? "Connected" : "Disconnected"} hint={state.serial.supported ? state.serial.portLabel || "Web Serial available" : "Web Serial unsupported"} />
