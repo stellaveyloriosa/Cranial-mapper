@@ -91,3 +91,12 @@ describe("firmware header detection", () => {
     expect(_detectHeader("123456,1,0.01,0.02,0.98", ",")).toBeNull();
   });
 });
+
+import { parseLine as pl, STREAM_PROTOCOL as SP } from "./parser";
+import { it as it2, expect as ex2 } from "vitest";
+it2("parses DATA raw-count records (µs, ±2 g)", () => {
+  const r = pl("DATA,38358719,3,-16384,1160,224", SP);
+  ex2(r.kind).toBe("sample");
+  if (r.kind === "sample") { ex2(r.sample.sensorId).toBe(3); ex2(r.sample.timestamp).toBeCloseTo(38358.719); ex2(r.sample.ax).toBeCloseTo(-1); }
+  ex2(pl("DATA,1,4,0,0,0", SP).kind).toBe("error");
+});
