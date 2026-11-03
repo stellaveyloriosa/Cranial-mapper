@@ -148,7 +148,7 @@ export function buildReport(exp: Experiment, sensors: SensorAnalysis[], st: Sett
   h1("Mechanical Resonance Map", mapPng ? 120 : 24);
   if (mapPng) {
     const ip = doc.getImageProperties(mapPng); const iw = 90, ih = Math.min(120, (iw * ip.height) / ip.width);
-    ensure(ih + 10); doc.addImage(mapPng, "PNG", M + (CW - iw) / 2, y, iw, ih); y += ih + 4;
+    ensure(ih + 10); doc.addImage(mapPng, "PNG", M + (CW - iw) / 2, y, iw, ih, undefined, "FAST"); y += ih + 4;
     p("Figure: three-location RMS vibration map. Only measured values are shown; no interpolation between sensors.", 8, "italic");
   } else na("map image could not be captured");
 
