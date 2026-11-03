@@ -21,7 +21,7 @@ function heat(t: number, out: THREE.Color) {
   return out.copy(RAMP[i]).lerp(RAMP[i + 1], x - i);
 }
 
-const SCALE = new THREE.Vector3(0.82, 0.88, 1);
+const SCALE = new THREE.Vector3(0.78, 0.8, 0.95);
 
 function Skull({ values, positions }: { values: MapValue[]; positions: Record<SensorId, string> }) {
   const group = useRef<THREE.Group>(null);
@@ -62,19 +62,19 @@ function Skull({ values, positions }: { values: MapValue[]; positions: Record<Se
         <meshStandardMaterial vertexColors roughness={0.65} />
       </mesh>
       {/* face / maxilla */}
-      <mesh position={[0, -0.45, 0.42]} scale={[0.6, 0.55, 0.55]}>
+      <mesh position={[0, -0.32, 0.3]} scale={[0.62, 0.62, 0.62]}>
         <sphereGeometry args={[1, 48, 32]} /><meshStandardMaterial color="#d9d2c3" roughness={0.7} />
       </mesh>
       {/* jaw */}
-      <mesh position={[0, -0.9, 0.42]} scale={[0.5, 0.22, 0.45]}>
+      <mesh position={[0, -0.82, 0.38]} scale={[0.46, 0.24, 0.44]}>
         <sphereGeometry args={[1, 40, 24]} /><meshStandardMaterial color="#cfc7b6" roughness={0.75} />
       </mesh>
       {[-0.24, 0.24].map((x) => (
-        <mesh key={x} position={[x, -0.18, 0.85]} scale={[0.17, 0.15, 0.08]}>
+        <mesh key={x} position={[x, -0.12, 0.84]} scale={[0.17, 0.15, 0.08]}>
           <sphereGeometry args={[1, 24, 16]} /><meshStandardMaterial color="#1f1b16" />
         </mesh>
       ))}
-      <mesh position={[0, -0.48, 0.95]} scale={[0.07, 0.11, 0.05]}><sphereGeometry args={[1, 16, 12]} /><meshStandardMaterial color="#1f1b16" /></mesh>
+      <mesh position={[0, -0.4, 0.9]} scale={[0.07, 0.11, 0.05]}><sphereGeometry args={[1, 16, 12]} /><meshStandardMaterial color="#1f1b16" /></mesh>
       {pts.map((p) => (
         <mesh key={p.id} position={p.dir.clone().multiply(SCALE).multiplyScalar(1.02).add(new THREE.Vector3(0, 0.25, 0))}>
           <sphereGeometry args={[0.05, 16, 12]} /><meshStandardMaterial color="#ffffff" emissive="#ffffff" emissiveIntensity={0.4} />
