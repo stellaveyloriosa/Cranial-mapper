@@ -54,7 +54,7 @@ function bake(gltf: { scene: THREE.Object3D }) {
 
 function Axes() {
   const L = 0.22;
-  const lab = (p: V3, t: string) => <Html position={p} center><span className="rounded bg-background/80 px-1 font-mono text-[10px] font-bold">{t}</span></Html>;
+  const lab = (p: V3, t: string) => <Html position={p} center><span className="whitespace-nowrap rounded bg-background/80 px-1 font-mono text-[10px] font-bold">{t}</span></Html>;
   return (
     <group>
       <axesHelper args={[L]} />
