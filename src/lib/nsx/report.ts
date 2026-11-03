@@ -23,8 +23,9 @@ export function buildReport(exp: Experiment, sensors: SensorAnalysis[], st: Sett
   let y = TOP, sec = 0;
   const newPage = () => { doc.addPage(); y = TOP; };
   const ensure = (h: number) => { if (y + h > BOTTOM) newPage(); };
-  const h1 = (t: string) => {
-    ensure(22); sec++;
+  const h1 = (t: string, keep = 24) => {
+    if (y > TOP) y += 4;
+    ensure(keep); sec++;
     doc.setFont("helvetica", "bold"); doc.setFontSize(12.5); doc.setTextColor(...NAVY);
     doc.text(pdfSafe(`${sec}. ${t}`), M, y + 1); y += 3;
     doc.setDrawColor(...TEAL); doc.setLineWidth(0.4); doc.line(M, y, M + CW, y); y += 6;
@@ -115,14 +116,14 @@ export function buildReport(exp: Experiment, sensors: SensorAnalysis[], st: Sett
 
   if (withData.length) {
     const t0 = Math.min(...withData.map((s) => s.t[0]));
-    h1("Raw and Processed Signals");
+    h1("Raw and Processed Signals", 100);
     p(`Raw = resultant acceleration from unmodified samples (${unit}). Processed = derived copy after baseline removal and filtering; raw data are never altered.`, 8.5, "italic");
     plot("Raw resultant acceleration", sensors.map((s) => ({ xs: s.t.map((t) => (t - t0) / 1000), ys: s.raw, name: `S${s.id}` })), "s", unit);
     plot("Processed resultant acceleration", sensors.map((s) => ({ xs: s.t.map((t) => (t - t0) / 1000), ys: s.processed, name: `S${s.id}` })), "s", unit);
     h1("Sensor-wise Measurements");
     table(["Sensor", `RMS raw (${unit})`, `RMS vibration (${unit})`, `Peak-to-peak (${unit})`, `Peak |a| (${unit})`], sensors.map((s) => [`S${s.id}`, f(s.rmsRaw), f(s.rmsVib), f(s.p2p), f(s.peak)]));
 
-    h1("Frequency Analysis");
+    h1("Frequency Analysis", 100);
     p(`Single-sided amplitude spectrum over the last ${st.fftSize} (or largest available power-of-2) processed samples, mean removed, ${st.windowFn} window. Frequency resolution = fs/N; Nyquist ${f(fs / 2, 2)} Hz.`);
     plot("Amplitude spectrum", sensors.map((s) => ({ xs: s.sp?.freq ?? [], ys: s.sp?.mag ?? [], name: `S${s.id}` })), "Hz", unit);
     const pk = sensors.flatMap((s) => s.peaks.map((x) => [`S${s.id}`, x.freq.toFixed(3), x.mag.toPrecision(4), x.threshold.toPrecision(3), "candidate peak"]));
@@ -144,7 +145,7 @@ export function buildReport(exp: Experiment, sensors: SensorAnalysis[], st: Sett
     else na("no documented free-decay interval");
   } else { h1("Measurements"); na("this experiment contains no valid sensor samples"); }
 
-  h1("Mechanical Resonance Map");
+  h1("Mechanical Resonance Map", mapPng ? 120 : 24);
   if (mapPng) {
     const ip = doc.getImageProperties(mapPng); const iw = 90, ih = Math.min(120, (iw * ip.height) / ip.width);
     ensure(ih + 10); doc.addImage(mapPng, "PNG", M + (CW - iw) / 2, y, iw, ih); y += ih + 4;
