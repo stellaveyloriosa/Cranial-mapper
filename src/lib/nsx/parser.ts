@@ -73,6 +73,17 @@ export function parseLine(raw: string, cfg: ProtocolConfig): ParseResult {
     return p.length >= 2 && p.length <= 3 && p[1].trim() && Number.isFinite(hz) && hz >= 0 && (t === null || (p[2].trim() && Number.isFinite(t)))
       ? { kind: "excitation", hz, t } : error("Invalid EXC record (time must be device ms)");
   }
+  // Board-tagged raw record: DATA,timestamp_us,sensor_id(1–3),ax,ay,az with MPU6050 raw counts at ±2 g (16384 LSB/g).
+  if (/^DATA,/i.test(line)) {
+    const p = line.split(",").slice(1).map((x) => x.trim());
+    if (p.length !== 5) return error(`DATA record expects 5 fields, got ${p.length}`);
+    const n = p.map(Number);
+    if (p.some((x) => !x) || !n.every(Number.isFinite)) return error("Missing or non-finite value in DATA record");
+    const id = normalizeSensorId(n[1], 1);
+    if (id === null) return error(`Sensor id ${n[1]} outside 1–3 range`, n[1]);
+    const LSB = 16384;
+    return { kind: "sample", sample: { timestamp: n[0] / 1000, sensorId: id, ax: n[2] / LSB, ay: n[3] / LSB, az: n[4] / LSB }, detectedSensorId: n[1] };
+  }
   const columns = cfg.columns.split(",").map((c) => c.trim().toLowerCase());
   const keys = columns.map(alias);
   const delimiter = cfg.delimiter === "\\t" ? "\t" : cfg.delimiter;
