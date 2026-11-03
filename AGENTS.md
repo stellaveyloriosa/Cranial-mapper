@@ -18,3 +18,4 @@
 - Save recording metadata and a raw-sample snapshot in one IndexedDB transaction; load legacy t/s fields only at the storage boundary — preserves existing recordings and atomic ownership.
 - Charts use ECharts loaded lazily in the browser (`EChart.tsx`) — avoids SSR issues and gives zoom/pan/PNG export.
 - PDF reports use jsPDF + jspdf-autotable with flowing text, repeated table headers and post-pass headers/footers (`report.ts`); XLSX/JSON exports are built in `exports.ts` and `xlsx` is lazy-loaded — prevents page overflow and keeps raw/derived layers separate.
+- The 3D skull (three + @react-three/fiber, `Skull3DScene.tsx`) is lazy-loaded after mount and its heat overlay is inverse-distance interpolation labelled as visual-only — keeps SSR safe and avoids implying measurements between the three sensors.

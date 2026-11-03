@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { HeadMap, POSITIONS } from "@/components/nsx/HeadMap";
+import { Skull3D } from "@/components/nsx/Skull3D";
 import { MapControls, useMapValues, type MapMetric } from "@/components/nsx/params";
 import { fmt, Page, Panel, QualityTag, SourceTag } from "@/components/nsx/ui";
 import { head } from "@/lib/nsx/head";
@@ -60,7 +61,8 @@ function MapPage() {
               <tr><td className="font-sans">Quality</td><td><QualityTag status={s.qualityStatus} /></td></tr>
             </tbody></table>
           </Panel>
-          <div className="notice-info">All values are directly measured; no interpolated values are displayed. Click a marker to inspect it and reassign its position.</div>
+          <div className="notice-info">Marker values are directly measured. Click a marker to inspect it and reassign its position.</div>
+          <Panel title="3D skull · mechanical heat overlay"><Skull3D values={m.vals} positions={st.sensorPositions} unit={m.unitFor} metricName={m.name} /></Panel>
         </div>
       </div>
     </Page>
