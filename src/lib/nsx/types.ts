@@ -56,8 +56,11 @@ export interface Experiment {
   processingLog: { at: string; op: string; settings: Record<string, unknown> }[];
   acquisitionProtocol?: { columns: string; delimiter: string; inputUnit: "g" | "ms2"; timestampUnit: "ms" | "us" | "s"; sensorIdBase: 0 | 1; timestampSource: "device"; storedUnit: "g"; firmware: string | null };
   skull?: SkullRecord;
+  patient?: PatientDetails;
   acquisitionEvents?: { at: string; action: "start" | "pause" | "resume" | "stop" }[];
 }
+
+export interface PatientDetails { id?: string; name?: string; age?: string; gender?: string }
 
 export interface Settings {
   baud: number;
