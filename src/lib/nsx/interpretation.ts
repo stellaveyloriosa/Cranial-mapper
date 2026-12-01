@@ -22,7 +22,7 @@ export interface Validation {
   spectral: SensorAnalysis[];
   comparable: boolean;
 }
-export const CLINICAL_FOLLOW_UP = "Based on clinical symptoms and examination, further evaluation through appropriate medical imaging, such as CT or MRI, may be considered by a qualified healthcare professional. Imaging decisions must be made by the treating clinician and cannot be determined from NeuroSense-X measurements alone.";
+export const CLINICAL_FOLLOW_UP = "Based on clinical symptoms and examination, further evaluation through appropriate medical imaging, such as CT or MRI, may be considered by a qualified healthcare professional. Imaging decisions must be made by the treating clinician and cannot be determined from Cranial Mapper measurements alone.";
 
 /** Only a declared firmware revision or an operator-confirmed configuration establishes bandwidth. */
 export function sensorBandwidthHz(exp: Experiment | null): number | null {

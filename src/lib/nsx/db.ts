@@ -26,10 +26,6 @@ function tx<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectStore) 
 }
 export const dbListExperiments = () => tx<Experiment[]>("experiments", "readonly", (s) => s.getAll() as IDBRequest<Experiment[]>);
 export const dbSaveExperiment = (e: Experiment) => tx("experiments", "readwrite", (s) => s.put(e));
-export const dbDeleteExperiment = async (id: string) => {
-  await tx("experiments", "readwrite", (s) => s.delete(id));
-  await tx("datasets", "readwrite", (s) => s.delete(id));
-};
 export const dbSaveDataset = (id: string, samples: Sample[]) => tx("datasets", "readwrite", (s) => s.put(samples, id));
 export const dbLoadDataset = async (id: string): Promise<Sample[] | undefined> => {
   const rows = await tx<(Sample & { t?: number; s?: Sample["sensorId"] })[] | undefined>("datasets", "readonly", (s) => s.get(id));

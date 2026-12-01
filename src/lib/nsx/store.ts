@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { DataSource, Experiment, Sample, SensorId, Settings } from "./types";
-import { dbDeleteExperiment, dbListExperiments, dbLoadDataset, dbSaveDataset, dbSaveExperiment } from "./db";
+import { dbListExperiments, dbLoadDataset, dbSaveExperiment } from "./db";
 import { dbSaveRecording } from "./db";
 import type { ParseResult } from "./parser";
 import { STREAM_PROTOCOL } from "./parser";
@@ -213,22 +213,6 @@ export async function openExperiment(id: string) {
   const data = (await dbLoadDataset(id)) ?? [];
   setActive(exp, data, exp.source);
   log("info", `Opened ${id}`);
-}
-export async function deleteExperiment(id: string) {
-  if (state.acquiring && state.experiment?.id === id) throw new Error("Stop acquisition before deleting the active experiment");
-  await dbDeleteExperiment(id);
-  set((s) => ({ experiments: s.experiments.filter((e) => e.id !== id), ...(s.experiment?.id === id ? { experiment: null, samples: [], source: null } : {}) }));
-  log("warn", `Deleted ${id}`);
-}
-export async function duplicateExperiment(id: string) {
-  const exp = state.experiments.find((e) => e.id === id);
-  if (!exp) return;
-  const data = (await dbLoadDataset(id)) ?? [];
-  const copy = newExperiment({ ...exp, id: undefined as never, createdAt: undefined as never, title: `${exp.title} (copy)` });
-  const fresh = { ...exp, ...copy, id: newExperiment().id, createdAt: new Date().toISOString(), title: `${exp.title} (copy)` };
-  await dbSaveExperiment(fresh);
-  await dbSaveDataset(fresh.id, data);
-  set((s) => ({ experiments: [fresh, ...s.experiments] }));
 }
 export function addProcessingOp(op: string, settings: Record<string, unknown>) {
   if (!state.experiment) return;

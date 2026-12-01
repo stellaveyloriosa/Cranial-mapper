@@ -1,15 +1,14 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  Activity, AudioWaveform, Bell, BrainCircuit, Cpu, FileText, FlaskConical, Gauge, GitCompare, LayoutDashboard, Map, PanelLeftClose,
-  PanelLeftOpen, Radar, Settings, Sigma, Stethoscope, Usb, Waves, Wrench, Crosshair,
+  Activity, AudioWaveform, Bell, BrainCircuit, Cpu, FileText, Gauge, GitCompare, LayoutDashboard, Map, PanelLeftClose,
+  PanelLeftOpen, Radar, Settings, Sigma, Stethoscope, Usb, Waves, Wrench,
 } from "lucide-react";
 import { initStore, useNsx } from "@/lib/nsx/store";
 
 const NAV = [
   { to: "/", label: "Overview", icon: LayoutDashboard },
   { to: "/hardware", label: "Hardware Connection", icon: Usb },
-  { to: "/experiments", label: "Experiments", icon: FlaskConical },
   { to: "/live", label: "Live Monitoring", icon: Activity },
   { to: "/processing", label: "Signal Processing", icon: Sigma },
   { to: "/sweep", label: "Frequency Sweep", icon: AudioWaveform },
@@ -19,7 +18,6 @@ const NAV = [
   { to: "/ai", label: "AI Analysis", icon: BrainCircuit },
   { to: "/reports", label: "Reports", icon: FileText },
   { to: "/diagnostics", label: "Diagnostics", icon: Stethoscope },
-  { to: "/calibration", label: "Calibration", icon: Crosshair },
   { to: "/firmware", label: "Firmware & Protocol", icon: Cpu },
   { to: "/settings", label: "Settings", icon: Settings },
 ] as const;
@@ -37,7 +35,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground"><Radar className="h-4 w-4" /></div>
           {!collapsed && (
             <div className="leading-tight">
-              <div className="text-sm font-semibold tracking-tight">NeuroSense-X</div>
+              <div className="text-sm font-semibold tracking-tight">Cranial Mapper</div>
               <div className="text-[10px] text-muted-foreground">Cranial Resonance Lab</div>
             </div>
           )}

@@ -17,5 +17,8 @@
 - Preview and recordings share validated ingress; live stream selection is explicit, and recording replacement/protocol changes are guarded during acquisition — prevents cross-experiment contamination.
 - Save recording metadata and a raw-sample snapshot in one IndexedDB transaction; load legacy t/s fields only at the storage boundary — preserves existing recordings and atomic ownership.
 - Charts use ECharts loaded lazily in the browser (`EChart.tsx`) — avoids SSR issues and gives zoom/pan/PNG export.
-- PDF reports use jsPDF + jspdf-autotable with flowing text, repeated table headers and post-pass headers/footers (`report.ts`); XLSX/JSON exports are built in `exports.ts` and `xlsx` is lazy-loaded — prevents page overflow and keeps raw/derived layers separate.
+- PDF reports use jsPDF with bounded text regions and the existing report input contract (`report.ts`); XLSX/JSON exports stay in `exports.ts` with lazy-loaded `xlsx` — keeps PDF layout isolated from analysis and other export formats.
 - The 3D skull loads the CC0 Khronos ScatteringSkull GLB from CDN URLs at runtime (`Skull3DScene.tsx`, lazy), with attenuation math in `attenuation.ts` (tested) and geodesic Dijkstra in `geodesic.worker.ts`; Measured mode shows only sensors with SNR ≥ 6 dB vs a baseline recording, Model mode only with a fit from n ≥ 3 — keeps measured and modelled layers distinct.
+
+- Keep legacy storage identifiers, export schema tags and firmware revision identifiers stable across display-name changes — existing recordings and bandwidth validation depend on them.
+- Experiment/calibration management screens are absent; retain recording storage and existing saved offsets in the signal pipeline — removing management must not change measurement calculations.

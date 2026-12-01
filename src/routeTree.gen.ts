@@ -11,10 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AiRouteImport } from './routes/ai'
-import { Route as CalibrationRouteImport } from './routes/calibration'
 import { Route as ComparisonRouteImport } from './routes/comparison'
 import { Route as DiagnosticsRouteImport } from './routes/diagnostics'
-import { Route as ExperimentsRouteImport } from './routes/experiments'
 import { Route as FirmwareRouteImport } from './routes/firmware'
 import { Route as HardwareRouteImport } from './routes/hardware'
 import { Route as LiveRouteImport } from './routes/live'
@@ -36,11 +34,6 @@ const AiRoute = AiRouteImport.update({
   path: '/ai',
   getParentRoute: () => rootRouteImport,
 } as any)
-const CalibrationRoute = CalibrationRouteImport.update({
-  id: '/calibration',
-  path: '/calibration',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ComparisonRoute = ComparisonRouteImport.update({
   id: '/comparison',
   path: '/comparison',
@@ -49,11 +42,6 @@ const ComparisonRoute = ComparisonRouteImport.update({
 const DiagnosticsRoute = DiagnosticsRouteImport.update({
   id: '/diagnostics',
   path: '/diagnostics',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ExperimentsRoute = ExperimentsRouteImport.update({
-  id: '/experiments',
-  path: '/experiments',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FirmwareRoute = FirmwareRouteImport.update({
@@ -110,10 +98,8 @@ const ParametersParamRoute = ParametersParamRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ai': typeof AiRoute
-  '/calibration': typeof CalibrationRoute
   '/comparison': typeof ComparisonRoute
   '/diagnostics': typeof DiagnosticsRoute
-  '/experiments': typeof ExperimentsRoute
   '/firmware': typeof FirmwareRoute
   '/hardware': typeof HardwareRoute
   '/live': typeof LiveRoute
@@ -128,10 +114,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/ai': typeof AiRoute
-  '/calibration': typeof CalibrationRoute
   '/comparison': typeof ComparisonRoute
   '/diagnostics': typeof DiagnosticsRoute
-  '/experiments': typeof ExperimentsRoute
   '/firmware': typeof FirmwareRoute
   '/hardware': typeof HardwareRoute
   '/live': typeof LiveRoute
@@ -147,10 +131,8 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/ai': typeof AiRoute
-  '/calibration': typeof CalibrationRoute
   '/comparison': typeof ComparisonRoute
   '/diagnostics': typeof DiagnosticsRoute
-  '/experiments': typeof ExperimentsRoute
   '/firmware': typeof FirmwareRoute
   '/hardware': typeof HardwareRoute
   '/live': typeof LiveRoute
@@ -167,10 +149,8 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/ai'
-    | '/calibration'
     | '/comparison'
     | '/diagnostics'
-    | '/experiments'
     | '/firmware'
     | '/hardware'
     | '/live'
@@ -185,10 +165,8 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/ai'
-    | '/calibration'
     | '/comparison'
     | '/diagnostics'
-    | '/experiments'
     | '/firmware'
     | '/hardware'
     | '/live'
@@ -203,10 +181,8 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/ai'
-    | '/calibration'
     | '/comparison'
     | '/diagnostics'
-    | '/experiments'
     | '/firmware'
     | '/hardware'
     | '/live'
@@ -222,10 +198,8 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AiRoute: typeof AiRoute
-  CalibrationRoute: typeof CalibrationRoute
   ComparisonRoute: typeof ComparisonRoute
   DiagnosticsRoute: typeof DiagnosticsRoute
-  ExperimentsRoute: typeof ExperimentsRoute
   FirmwareRoute: typeof FirmwareRoute
   HardwareRoute: typeof HardwareRoute
   LiveRoute: typeof LiveRoute
@@ -254,13 +228,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AiRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/calibration': {
-      id: '/calibration'
-      path: '/calibration'
-      fullPath: '/calibration'
-      preLoaderRoute: typeof CalibrationRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/comparison': {
       id: '/comparison'
       path: '/comparison'
@@ -273,13 +240,6 @@ declare module '@tanstack/react-router' {
       path: '/diagnostics'
       fullPath: '/diagnostics'
       preLoaderRoute: typeof DiagnosticsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/experiments': {
-      id: '/experiments'
-      path: '/experiments'
-      fullPath: '/experiments'
-      preLoaderRoute: typeof ExperimentsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/firmware': {
@@ -358,10 +318,8 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AiRoute: AiRoute,
-  CalibrationRoute: CalibrationRoute,
   ComparisonRoute: ComparisonRoute,
   DiagnosticsRoute: DiagnosticsRoute,
-  ExperimentsRoute: ExperimentsRoute,
   FirmwareRoute: FirmwareRoute,
   HardwareRoute: HardwareRoute,
   LiveRoute: LiveRoute,

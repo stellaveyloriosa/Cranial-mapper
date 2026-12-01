@@ -21,7 +21,7 @@ function Diag() {
     ["Experiment complete", state.experiment ? (state.experiment.acqEnd || state.source !== "live" ? "yes" : "acquisition not stopped") : "no experiment", state.experiment?.acqEnd || state.source !== "live" ? "good" : "warning"],
     ["Processing errors", `${state.log.filter((l) => l.level === "error").length} logged`, state.log.some((l) => l.level === "error") ? "warning" : "good"],
   ];
-  const exportDiag = () => download(`NeuroSenseX_Diagnostics_${new Date().toISOString().slice(0, 19).replace(/:/g, "")}.json`, JSON.stringify({ serial: sr, sensors: sensors.map((s) => ({ id: s.id, quality: s.q, issues: s.issues, status: s.qualityStatus })), log: state.log }, null, 2), "application/json");
+  const exportDiag = () => download(`CranialMapper_Diagnostics_${new Date().toISOString().slice(0, 19).replace(/:/g, "")}.json`, JSON.stringify({ serial: sr, sensors: sensors.map((s) => ({ id: s.id, quality: s.q, issues: s.issues, status: s.qualityStatus })), log: state.log }, null, 2), "application/json");
   return (
     <Page title="Diagnostics & Data Quality" actions={<button className="btn" onClick={exportDiag}>Export diagnostics</button>}>
       <Panel title="System checks"><table className="tbl"><tbody>{checks.map(([a, b, c]) => <tr key={a}><td className="font-sans">{a}</td><td className="font-sans">{b}</td><td><QualityTag status={c} /></td></tr>)}</tbody></table></Panel>
