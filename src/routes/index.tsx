@@ -9,10 +9,9 @@ import { datasetSpan, useAnalysis, type SensorAnalysis } from "@/lib/nsx/analysi
 import { unitLabel } from "@/lib/nsx/dsp";
 import { head } from "@/lib/nsx/head";
 import { useSensorStreams } from "@/lib/nsx/sensor-stream";
-import { openExperiment } from "@/lib/nsx/store";
 
 export const Route = createFileRoute("/")({
-  head: head("Overview", "Live overview of ESP32 connection, three MPU6050 sensors, measured parameters and recent experiments."),
+  head: head("Overview", "Live overview of ESP32 connection, three MPU6050 sensors, measured parameters and acquisition activity."),
   component: Overview,
 });
 
@@ -85,7 +84,7 @@ function Overview() {
         <Metric label="Top spectral peak" value={top ? top.peaks[0].freq.toFixed(2) : "—"} unit="Hz" hint={top ? `candidate · S${top.id}` : "no valid spectrum"} />
       </div>
       {!has ? (
-        <Empty title="No hardware or dataset connected">Connect the ESP32 on the <Link to="/hardware" className="underline">Hardware</Link> page, import a CSV, open a saved experiment, or explicitly load demo data.</Empty>
+        <Empty title="No hardware or dataset connected">Connect the ESP32 on the <Link to="/hardware" className="underline">Hardware</Link> page, import a CSV, or explicitly load demo data.</Empty>
       ) : (
         <div className="grid gap-4 lg:grid-cols-3">
           {sensors.map((s) => (
@@ -99,13 +98,6 @@ function Overview() {
         </div>
       )}
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Recent experiments" right={<Link className="btn" to="/experiments">All</Link>}>
-          {state.experiments.length ? (
-            <table className="tbl"><tbody>{state.experiments.slice(0, 6).map((e) => (
-              <tr key={e.id}><td>{e.id}</td><td className="font-sans">{e.title}</td><td><SourceTag source={e.source} /></td><td><button className="btn h-6" onClick={() => openExperiment(e.id)}>Open</button></td></tr>
-            ))}</tbody></table>
-          ) : <Empty title="No saved experiments" />}
-        </Panel>
         <Panel title="Activity">
           <div className="mb-2 text-xs text-muted-foreground">Last successful USB connection: <span className="font-mono">{state.serial.lastConnected ? new Date(state.serial.lastConnected).toLocaleString() : "never"}</span></div>
           <div className="max-h-48 overflow-auto font-mono text-[11px]">

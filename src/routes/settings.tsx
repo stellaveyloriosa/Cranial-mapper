@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { STREAM_PROTOCOL } from "@/lib/nsx/parser";
 
 export const Route = createFileRoute("/settings")({
-  head: head("Settings", "Serial protocol, sensor labels, processing defaults and units for NeuroSense-X."),
+  head: head("Settings", "Serial protocol, sensor labels, processing defaults and units for Cranial Mapper."),
   component: SettingsPage,
 });
 

@@ -59,9 +59,9 @@ export function buildReport(input: ReportInput) {
     doc.text(lines, left, top + size * 0.352778 * 0.82, { lineHeightFactor: 1.15 });
   };
   const line = (y: number, from = x, to = x + width) => { doc.setDrawColor(140); doc.setLineWidth(0.2); doc.line(from, y, to, y); };
-  doc.setProperties({ title: `Mechanical Resonance Profile — ${exp.id}`, author: "NeuroSense-X", subject: "Single-page research MRP" });
+  doc.setProperties({ title: `Mechanical Resonance Profile — ${exp.id}`, author: "Cranial Mapper", subject: "Single-page research MRP" });
   doc.setDrawColor(0); doc.setLineWidth(0.35); doc.rect(17.3, 8.3, 181.3, 262.8);
-  font(14.97); doc.text("Neuro Sense-X", 107.95, 64 * scale, { align: "center" });
+  font(14.97); doc.text("Cranial Mapper", 107.95, 64 * scale, { align: "center" });
   block("Mechanical Resonance Profile (MRP)", 91 * scale, 4);
 
   const pt = exp.patient ?? {};
@@ -132,7 +132,7 @@ export function buildReport(input: ReportInput) {
   const notice = "This report describes surface mechanical vibration measured using MEMS accelerometers and digital signal processing. AI-assisted analysis is rule-based. This prototype is intended for biomedical engineering research and education, not diagnosis. It does not replace CT, MRI or clinically validated evaluation. Unavailable results are marked Not Available.";
   block(notice + (simulated ? " SIMULATED: all results are synthetic, not patient measurements." : ""), 863 * scale, 23);
   line(964 * scale);
-  block("NeuroSense-X v1.0", 979 * scale, 4);
+  block("Cranial Mapper v1.0", 979 * scale, 4);
   block("AI-Based Cranial Mechanical Resonance Mapping System", 995 * scale, 4, x, width, 8.44, true);
   return doc;
 }

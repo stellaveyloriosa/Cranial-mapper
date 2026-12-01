@@ -19,9 +19,9 @@ export const Route = createFileRoute("/parameters/$param")({
   },
   head: ({ loaderData }) => ({
     meta: [
-      { title: `${loaderData?.title ?? "Parameter"} · NeuroSense-X` },
+      { title: `${loaderData?.title ?? "Parameter"} · Cranial Mapper` },
       { name: "description", content: `Detailed ${loaderData?.title ?? ""} analysis from measured three-sensor data.` },
-      { property: "og:title", content: `${loaderData?.title ?? "Parameter"} · NeuroSense-X` },
+      { property: "og:title", content: `${loaderData?.title ?? "Parameter"} · Cranial Mapper` },
       { property: "og:description", content: "Measured parameter analysis." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

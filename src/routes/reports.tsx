@@ -13,7 +13,7 @@ import { runTimedAnalysis } from "@/lib/nsx/interpretation";
 import { svgToPng } from "./map";
 
 export const Route = createFileRoute("/reports")({
-  head: head("Reports", "Generate PDF research reports and export raw, processed, FFT, metadata and calibration files."),
+  head: head("Reports", "Generate PDF research reports and export raw, processed, FFT, metadata files."),
   component: Reports,
 });
 
@@ -26,7 +26,7 @@ function Reports() {
   const st = state.settings;
   const unit = unitLabel(st.displayUnit);
   const u = st.displayUnit;
-  if (!exp || !samples.length) return <Page title="Reports & Export"><Empty title="No experiment data to export">Open a saved experiment, import a CSV or record from the hardware first.</Empty></Page>;
+  if (!exp || !samples.length) return <Page title="Reports & Export"><Empty title="No experiment data to export">Import a CSV or record from the hardware first.</Empty></Page>;
   const run = async (key: string, fn: () => unknown) => {
     setBusy(key); await tick();
     try { await fn(); } catch (e) { toast.error(`${key} failed: ${(e as Error).message}`); } finally { setBusy(null); }
@@ -49,7 +49,6 @@ function Reports() {
     ["Processed sensor data CSV", () => download(fname(exp, "Processed", "csv"), toCsv(["timestamp_ms", "sensor_id", `resultant_raw_${u}`, `resultant_processed_${u}`], sensors.flatMap((s) => s.t.map((t, i) => [t, s.id, s.raw[i], s.processed[i]]))), "text/csv")],
     ["FFT spectrum CSV", () => download(fname(exp, "FFT", "csv"), toCsv(["sensor_id", "frequency_Hz", `amplitude_${u}`], sensors.flatMap((s) => (s.sp ? s.sp.freq.map((f, i) => [s.id, f, s.sp!.mag[i]]) : []))), "text/csv")],
     ["Experiment metadata JSON", () => download(fname(exp, "Metadata", "json"), JSON.stringify({ ...exp, settings: st, measured: sensors.map((s) => ({ id: s.id, n: s.q.n, fs: s.fs, quality: s.q })) }, null, 2), "application/json")],
-    ["Calibration configuration JSON", () => exp.calibration ? download(fname(exp, "Calibration", "json"), JSON.stringify(exp.calibration, null, 2), "application/json") : toast.error("No calibration saved for this experiment")],
     ["Mechanical Resonance Map PNG", async () => downloadDataUrl(fname(exp, "ResonanceMap", "png"), await svgToPng("nsx-report-map"))],
   ];
   return (

@@ -7,7 +7,7 @@ import { download } from "@/lib/nsx/io";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/firmware")({
-  head: head("Firmware & Protocol", "ESP32 firmware modules and the documented NeuroSense-X serial protocol."),
+  head: head("Firmware & Protocol", "ESP32 firmware modules and the documented Cranial Mapper serial protocol."),
   component: Fw,
 });
 
@@ -19,7 +19,6 @@ function Fw() {
     ["B. Sensor driver", "MPU6050 register access per TCA9548A channel; ±2 g range → 16384 LSB/g."],
     ["C. Multi-sensor acquisition", "Sequential channel switching; sensors are not sampled simultaneously."],
     ["D. Serial communication", "Line-oriented ASCII, one sample per line, newline-terminated."],
-    ["E. Calibration", "Performed in software on this site; firmware sends uncorrected values."],
     ["F. Frequency sweep control", "Not implemented in current firmware. Future: EXC,<hz>,<t_ms> report lines."],
     ["G. Acquisition timing", "Replacement sketch sends 64-bit device microseconds at nominal 50 Hz per sensor, within the 115200-baud budget; achieved rate is measured from timestamps. Register reads are sequential, not synchronized."],
   ];
@@ -48,7 +47,7 @@ function Fw() {
         </tbody></table>
         <p className="mt-2 text-[11px] text-muted-foreground">Arbitrary diagnostic output (e.g. "MPU6050 found on channel 2") cannot be interpreted as measurements. Update the firmware to print the format above.</p>
         <p className="mt-2 text-[11px] text-muted-foreground">Your supplied Mean / Dominant Frequency / FFT complete lines contain summaries only, not timestamped X/Y/Z records. Raw output elsewhere is unconfirmed. The replacement sketch below has not been flashed or hardware-verified. Confirm SDA 21, SCL 22, TCA address 0x70, MPU address 0x68 and channels 0/1/2 before flashing. Requires the ESP32 Arduino core; no additional libraries.</p>
-        <Button variant="outline" size="sm" className="btn mt-2" onClick={() => download("NeuroSenseX.ino", SKETCH)}>Download streaming sketch</Button>
+        <Button variant="outline" size="sm" className="btn mt-2" onClick={() => download("CranialMapper.ino", SKETCH)}>Download streaming sketch</Button>
         <pre className="mt-3 overflow-auto rounded-md bg-secondary p-3 font-mono text-[11px]">{SKETCH}</pre>
       </Panel>
     </Page>

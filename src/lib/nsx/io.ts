@@ -21,7 +21,7 @@ export function downloadDataUrl(name: string, dataUrl: string | null) {
   toast.success(`Downloaded ${name}`);
 }
 export const fname = (exp: Experiment | null, kind: string, ext: string) =>
-  `NeuroSenseX_${(exp?.id ?? "Unsaved").replace(/[^\w-]/g, "_")}_${kind}.${ext}`;
+  `CranialMapper_${(exp?.id ?? "Unsaved").replace(/[^\w-]/g, "_")}_${kind}.${ext}`;
 
 export type Sheet = { name: string; header: string[]; rows: (string | number | null)[][] };
 /** XLSX workbook built from real tables; the library is loaded only when exporting. */
