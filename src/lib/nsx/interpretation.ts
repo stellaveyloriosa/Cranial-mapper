@@ -1,140 +1,151 @@
-import type { SensorAnalysis } from "./analysis";
-import { analyseDataset } from "./analysis";
-import { attenuationDb, dampingEstimate, frequencyResponse, msi } from "./dsp";
+import { analyseDataset, type SensorAnalysis } from "./analysis";
+import { attenuationDb, dampingEstimate, frequencyResponse, msi, toUnit } from "./dsp";
 import type { Experiment, Sample, Settings } from "./types";
 
 export type Confidence = "High" | "Moderate" | "Low" | "Insufficient Data";
 export interface Finding {
   parameter: string;
-  facts: string; // measured, numerical evidence
-  explanation: string; // possible technical reasons (interpretation, not fact)
+  facts: string;
+  explanation: string;
   alternatives: string;
   limitations: string;
   furtherTesting: string;
   confidence: Confidence;
 }
 export interface ValidationItem { check: string; result: string; ok: boolean }
-export interface Validation { items: ValidationItem[]; validMaxHz: number; bandwidthHz: number | null; fs: number; usable: SensorAnalysis[] }
-
+export interface Validation {
+  items: ValidationItem[];
+  validMaxHz: number;
+  bandwidthHz: number | null;
+  fs: number;
+  usable: SensorAnalysis[];
+  spectral: SensorAnalysis[];
+  comparable: boolean;
+}
 export const CLINICAL_FOLLOW_UP = "Based on clinical symptoms and examination, further evaluation through appropriate medical imaging, such as CT or MRI, may be considered by a qualified healthcare professional. Imaging decisions must be made by the treating clinician and cannot be determined from NeuroSense-X measurements alone.";
 
-/** DLPF bandwidth is known only when the NeuroSense-X sketch (DLPF 21 Hz) announced itself. */
+/** Only a declared firmware revision or an operator-confirmed configuration establishes bandwidth. */
 export function sensorBandwidthHz(exp: Experiment | null): number | null {
-  return /neurosense/i.test(exp?.acquisitionProtocol?.firmware ?? "") ? 21 : null;
+  const verified = exp?.sensorBandwidthHz;
+  if (verified != null && Number.isFinite(verified) && verified > 0 && verified <= 260) return verified;
+  return exp?.acquisitionProtocol?.firmware === "NSX-raw-1.0" ? 21 : null;
 }
 
-/** Pre-interpretation checks: sampling, bandwidth, quality, missing samples, synchronization. */
+/** Validate BEFORE interpreting. A sampling limit alone does not validate an unknown sensor bandwidth. */
 export function validateData(sensors: SensorAnalysis[], st: Settings, exp: Experiment | null): Validation {
   const withData = sensors.filter((s) => s.q.n > 0);
-  const usable = sensors.filter((s) => s.qualityStatus === "good" || s.qualityStatus === "warning");
-  const rates = withData.map((s) => s.fs).filter(isFinite);
+  const usable = sensors.filter((s) => (s.qualityStatus === "good" || s.qualityStatus === "warning") && !s.q.invalid && !s.q.saturated && !s.q.duplicates && !s.q.nonMonotonic && Number.isFinite(s.fs) && s.fs > 0);
+  const rates = withData.map((s) => s.fs).filter((r) => Number.isFinite(r) && r > 0);
   const fs = rates.length ? Math.min(...rates) : NaN;
-  const bw = sensorBandwidthHz(exp);
+  const bandwidthHz = sensorBandwidthHz(exp);
   const alias = 0.4 * fs;
-  const validMaxHz = isFinite(fs) ? (bw != null ? Math.min(bw, alias) : alias) : NaN;
-  const items: ValidationItem[] = [];
+  const validMaxHz = bandwidthHz != null && Number.isFinite(fs) ? Math.min(bandwidthHz, alias) : NaN;
+  // Existing FFT assumes evenly spaced samples: do not interpret it across gaps or excessive jitter.
+  const spectral = usable.filter((s) => !!s.sp && s.sp.n >= st.fftSize && !s.q.gaps && Number.isFinite(s.q.jitterPct) && s.q.jitterPct <= 20 && bandwidthHz != null);
   const nominal = exp?.nominalRateHz ?? st.nominalRateHz;
-  const rateOk = rates.length > 0 && rates.every((r) => Math.abs(r - nominal) / nominal <= 0.1);
-  items.push({ check: "Sampling frequency", ok: rateOk, result: rates.length ? `Measured ${withData.map((s) => `S${s.id} ${s.fs.toFixed(2)} Hz`).join(", ")}; configured ${nominal} Hz${rateOk ? "" : " — deviation > 10%"}` : "No timestamps — cannot be measured" });
-  items.push({ check: "Sensor bandwidth", ok: bw != null, result: bw != null ? `MPU6050 DLPF ${bw} Hz (firmware-reported sketch). Frequencies above ${validMaxHz.toFixed(1)} Hz are not reported as measured.` : `DLPF bandwidth not reported by firmware. Validated band limited to 0.4 × fs = ${isFinite(alias) ? alias.toFixed(1) : "—"} Hz.` });
-  items.push({ check: "Signal quality", ok: usable.length === 3 && usable.every((s) => s.qualityStatus === "good"), result: sensors.map((s) => `S${s.id} ${s.qualityStatus}`).join(", ") });
-  const gaps = sensors.reduce((a, s) => a + s.q.gaps, 0), inv = sensors.reduce((a, s) => a + s.q.invalid, 0);
-  items.push({ check: "Missing samples", ok: gaps === 0 && inv === 0, result: `${gaps} estimated missing (gaps), ${inv} invalid values across all sensors` });
-  const starts = withData.map((s) => s.t[0]).filter(isFinite), ends = withData.map((s) => s.t.at(-1)!).filter(isFinite);
+  const rateOk = nominal > 0 && rates.length === withData.length && rates.length > 0 && rates.every((r) => Math.abs(r - nominal) / nominal <= 0.1);
+  const gaps = sensors.reduce((a, s) => a + s.q.gaps, 0), invalid = sensors.reduce((a, s) => a + s.q.invalid, 0);
+  const starts = withData.flatMap((s) => s.t.length ? [s.t[0]] : []), ends = withData.flatMap((s) => s.t.length ? [s.t[s.t.length - 1]] : []);
   const skew = starts.length > 1 ? Math.max(...starts) - Math.min(...starts) : NaN;
   const overlap = starts.length > 1 ? (Math.min(...ends) - Math.max(...starts)) / 1000 : NaN;
-  items.push({ check: "Measurement synchronization", ok: withData.length === 3 && overlap > 0, result: withData.length < 2 ? "Fewer than two sensors with data" : `Start skew ${skew.toFixed(1)} ms, common window ${overlap.toFixed(2)} s. Sensors are read sequentially via the multiplexer — not simultaneous.` });
-  return { items, validMaxHz, bandwidthHz: bw, fs, usable };
+  // RMS comparisons need matching intervals; mere overlap is not enough.
+  const tolerance = Number.isFinite(fs) ? 2 * 1000 / fs : 0;
+  const comparable = withData.length >= 2 && overlap > 0 && skew <= tolerance && Math.max(...ends) - Math.min(...ends) <= tolerance && !withData.some((s) => s.q.gaps);
+  const items: ValidationItem[] = [
+    { check: "Sampling frequency", ok: rateOk, result: rates.length ? `Measured ${withData.map((s) => `S${s.id} ${s.fs.toFixed(2)} Hz`).join(", ")}; configured ${nominal} Hz${rateOk ? "" : " — rate mismatch or unavailable timestamps"}` : "No valid timestamps — cannot be measured" },
+    { check: "Sensor bandwidth", ok: bandwidthHz != null, result: bandwidthHz != null ? `MPU6050 configured bandwidth ${bandwidthHz} Hz (${exp?.sensorBandwidthHz ? "operator-confirmed" : "NSX-raw-1.0 sketch"}). Interpretation limit: ${Number.isFinite(validMaxHz) ? validMaxHz.toFixed(1) : "unavailable"} Hz (min of bandwidth and 0.4 × fs).` : `DLPF bandwidth unknown. Spectral frequencies and resonance are NOT reported as measured. Sampling-only ceiling: ${Number.isFinite(alias) ? alias.toFixed(1) : "unavailable"} Hz.` },
+    { check: "Signal quality", ok: usable.length === 3 && usable.every((s) => s.qualityStatus === "good"), result: sensors.map((s) => `S${s.id} ${s.qualityStatus}${s.issues.length ? ` (${s.issues.join("; ")})` : ""}`).join("; ") },
+    { check: "Missing samples", ok: withData.length > 0 && gaps === 0 && invalid === 0, result: `${gaps} estimated missing (from timestamp gaps); ${invalid} invalid stored values. Rejected serial lines are not stored as samples and cannot be reconstructed.` },
+    { check: "Measurement synchronization", ok: comparable && withData.length === 3, result: withData.length < 2 ? "Fewer than two sensors with data — comparisons unavailable" : `Start skew ${skew.toFixed(1)} ms; common interval ${overlap.toFixed(2)} s. ${comparable ? "Intervals agree within two sample periods." : "Intervals do not match — RMS comparisons withheld."} Multiplexed, sequential reads are NOT simultaneous; no phase/arrival-time inference.` },
+    { check: "FFT eligibility", ok: spectral.length === 3, result: `${spectral.length} of 3 sensors: full ${st.fftSize}-sample FFT window, no gaps/invalid/duplicate/saturated samples, jitter ≤20%, and known bandwidth. Others withheld from spectral interpretation.` },
+  ];
+  return { items, validMaxHz, bandwidthHz, fs, usable, spectral, comparable };
+}
+const num = (v: number, digits = 4) => Number.isFinite(v) ? v.toPrecision(digits) : "unavailable";
+const insufficient = (parameter: string, reason: string, furtherTesting: string): Finding => ({ parameter, facts: "Not available", explanation: reason, alternatives: "No explanation is justified by the available data.", limitations: reason, furtherTesting, confidence: "Insufficient Data" });
+const confidence = (sensors: SensorAnalysis[], v: Validation): Confidence => sensors.length === 0 ? "Insufficient Data" : sensors.every((s) => s.qualityStatus === "good") && v.items.every((i) => i.ok) ? "High" : sensors.every((s) => !s.q.gaps && s.qualityStatus === "good") ? "Moderate" : "Low";
+
+/** Reuse the central DSP function; require verified excitation, in-band data and complete response intervals. */
+export function validatedResponses(v: Validation, st: Settings, exp: Experiment | null) {
+  const steps = exp?.sweepSteps ?? [];
+  return v.spectral.map((s) => ({ id: s.id, points: steps.flatMap((step) => {
+    const hz = step.actualHz ?? step.requestedHz;
+    if (!step.verified || !Number.isFinite(hz) || hz <= 0 || hz > v.validMaxHz || step.tEndMs <= step.tStartMs) return [];
+    const seg = s.series.filter((x) => x.timestamp >= step.tStartMs && x.timestamp <= step.tEndMs);
+    const dt = 1000 / s.fs;
+    if (seg.length < st.fftSize || seg[0].timestamp - step.tStartMs > dt * 2 || step.tEndMs - seg[seg.length - 1].timestamp > dt * 2) return [];
+    const r = frequencyResponse(s.series, "res", [step], s.fs / 2)[0];
+    return r?.status === "valid" && Number.isFinite(r.rms) ? [{ freq: r.freq, rms: toUnit(r.rms, st.displayUnit), n: r.n }] : [];
+  }).sort((a, b) => a.freq - b.freq) }));
 }
 
-const conf = (n: number, allGood: boolean): Confidence => (n === 0 ? "Insufficient Data" : n === 3 && allGood ? "High" : n >= 2 ? "Moderate" : "Low");
-const g = (v: number, d = 4) => (isFinite(v) ? v.toPrecision(d) : "—");
-
-/** Evidence-based interpretation of each measured parameter. Never invents ranges or diagnoses. */
+/** Deterministic evidence-backed research interpretation, not a clinical classifier or trained AI model. */
 export function interpret(sensors: SensorAnalysis[], st: Settings, exp: Experiment | null, unit: string, v: Validation): Finding[] {
-  const u = v.usable, good = u.every((s) => s.qualityStatus === "good");
+  const u = v.usable;
   const out: Finding[] = [];
-  const none = (parameter: string, reason: string, test: string): Finding => ({ parameter, facts: "Not available", explanation: reason, alternatives: "—", limitations: reason, furtherTesting: test, confidence: "Insufficient Data" });
-
-  // Vibration amplitude (RMS)
   if (u.length) {
-    const s = [...u].sort((a, b) => b.rmsVib - a.rmsVib), hi = s[0], lo = s.at(-1)!;
-    const ratio = hi.rmsVib / lo.rmsVib;
-    out.push({ parameter: "Vibration amplitude (RMS)", facts: u.map((x) => `S${x.id} ${g(x.rmsVib)} ${unit} (P-P ${g(x.p2p)})`).join("; "),
-      explanation: u.length > 1 && ratio > 2 ? `S${hi.id} is ${ratio.toFixed(2)}× S${lo.id}. Possible technical reasons: different sensor coupling/contact pressure, distance from the vibration source, or local motion artefact.` : u.length > 1 ? `Amplitudes are within a factor of ${ratio.toFixed(2)} across sensors.` : "Only one sensor available — no comparison possible.",
-      alternatives: "Cable/strap movement, subject motion, or residual gravity after baseline removal can raise RMS.",
-      limitations: "Uncalibrated MEMS accelerometer; RMS depends on filter and baseline settings.", furtherTesting: "Repeat with fixed mounting pressure and a baseline (excitation-off) recording.", confidence: conf(u.length, good) });
-  } else out.push(none("Vibration amplitude (RMS)", "No sensor has valid data.", "Acquire a valid recording."));
+    const sorted = [...u].sort((a, b) => b.rmsVib - a.rmsVib), hi = sorted[0], lo = sorted[sorted.length - 1];
+    const ratio = lo.rmsVib > 0 ? hi.rmsVib / lo.rmsVib : NaN;
+    out.push({ parameter: "Vibration amplitude (RMS)", facts: u.map((s) => `S${s.id} RMS ${num(s.rmsVib)} ${unit}; P-P ${num(s.p2p)} ${unit}`).join("; "),
+      explanation: v.comparable && Number.isFinite(ratio) ? `Highest/lowest RMS ratio: ${ratio.toFixed(2)} (S${hi.id}/S${lo.id}). A difference could reflect coupling pressure, location or source distance; it is not a diagnostic finding.` : "Inter-sensor ratio withheld: unmatched intervals, zero response or fewer than two sensors.",
+      alternatives: "Strap/cable movement, subject motion or residual gravity may contribute; these causes were not measured.", limitations: "RMS depends on baseline/filter settings. No normative range or instrument-calibrated uncertainty is available.", furtherTesting: "Repeat under fixed mounting conditions and compare with an excitation-off baseline.", confidence: confidence(u, v) });
+  } else out.push(insufficient("Vibration amplitude (RMS)", "No sensor passed time-domain quality checks.", "Acquire valid, unsaturated samples with monotonic timestamps."));
 
-  // FFT / dominant frequency
-  const peaks = u.filter((s) => s.peaks[0]).map((s) => ({ s, p: s.peaks[0] }));
-  const inBand = peaks.filter((x) => x.p.freq <= v.validMaxHz), outBand = peaks.filter((x) => x.p.freq > v.validMaxHz);
-  if (inBand.length) {
-    const fs = inBand.map((x) => x.p.freq), df = inBand[0].s.sp!.df, spread = Math.max(...fs) - Math.min(...fs);
-    out.push({ parameter: "FFT dominant frequency", facts: inBand.map((x) => `S${x.s.id} ${x.p.freq.toFixed(3)} Hz`).join("; ") + `. Resolution ${df.toFixed(3)} Hz.`,
-      explanation: spread <= 2 * df && inBand.length > 1 ? "Peaks coincide across sensors within 2 bins, suggesting a common vibration source." : "Peaks differ between sensors; sources may be local (motion, mounting) rather than shared.",
-      alternatives: "Mains/electrical interference, breathing or pulse motion, or mechanical noise of the setup.",
-      limitations: `Only frequencies ≤ ${v.validMaxHz.toFixed(1)} Hz are within the validated band.${outBand.length ? ` Excluded (unsupported): ${outBand.map((x) => `S${x.s.id} ${x.p.freq.toFixed(2)} Hz`).join(", ")}.` : ""}`,
-      furtherTesting: "Record longer for finer resolution; compare against an excitation-off baseline.", confidence: conf(inBand.length, good) });
-  } else out.push(none("FFT dominant frequency", outBand.length ? `All peaks lie above the validated band (${v.validMaxHz.toFixed(1)} Hz) — not reported as measured.` : "No spectral peak above threshold within the validated band.", "Increase recording length or excitation level."));
+  const peaks = v.spectral.flatMap((s) => {
+    const p = s.peaks.find((p) => p.freq > 0 && p.freq <= v.validMaxHz);
+    return p && s.sp ? [{ s, p, df: s.sp.df }] : [];
+  });
+  if (peaks.length) {
+    const frequencies = peaks.map((x) => x.p.freq), spread = Math.max(...frequencies) - Math.min(...frequencies), df = Math.max(...peaks.map((x) => x.df));
+    out.push({ parameter: "FFT dominant frequency", facts: peaks.map(({ s, p, df }) => `S${s.id} ${p.freq.toFixed(3)} Hz, ${num(p.mag)} ${unit}, bin width ${df.toFixed(3)} Hz`).join("; "),
+      explanation: peaks.length > 1 && spread <= 2 * df ? "Dominant in-band peaks coincide within two bins, consistent with a common source; source identity is not established." : "In-band peaks differ or only one sensor is eligible. Local mounting motion is one possible reason.",
+      alternatives: "Ambient vibration, subject motion or electrical interference may also produce spectral peaks.", limitations: `No frequency above ${v.validMaxHz.toFixed(1)} Hz is treated as measured. A spectral peak alone is NOT a resonance.`, furtherTesting: "Record a longer quiet baseline and a verified sweep within the validated band.", confidence: confidence(peaks.map((x) => x.s), v) });
+  } else out.push(insufficient("FFT dominant frequency", "No eligible in-band peak. Full FFT window, known hardware bandwidth and gap-free samples are required.", "Confirm the MPU6050 DLPF bandwidth, and record a complete, uniform FFT window."));
 
-  // Resonance
-  const steps = exp?.sweepSteps.filter((x) => x.verified) ?? [];
-  if (steps.length >= 3 && u.length) {
-    const resp = steps.map((stp) => ({ f: stp.actualHz ?? stp.requestedHz, r: u.map((s) => frequencyResponse(s.series, "res", [stp], s.fs / 2)[0].rms) }));
-    const valid = resp.filter((r) => r.f <= v.validMaxHz);
-    if (valid.length >= 3) {
-      const best = valid.reduce((a, b) => (Math.max(...b.r) > Math.max(...a.r) ? b : a));
-      out.push({ parameter: "Resonance (frequency response)", facts: `${valid.length} verified sweep steps in band; maximum response at ${best.f} Hz (${best.r.map((x, i) => `S${u[i].id} ${g(x)}`).join(", ")} ${unit}).`,
-        explanation: "The step with maximum response is the candidate resonance of the measured system (head + mounting + transducer).", alternatives: "Transducer output may vary with frequency; maximum may reflect the actuator, not the head.",
-        limitations: "Step resolution limits accuracy; transducer output not independently measured.", furtherTesting: "Finer sweep around the maximum; measure transducer output with REF sensor.", confidence: valid.length >= 6 && good ? "Moderate" : "Low" });
-    } else out.push(none("Resonance (frequency response)", "Fewer than 3 verified sweep steps within the validated band.", "Run a verified stepped-sine sweep within the validated band."));
-  } else out.push(none("Resonance (frequency response)", "No valid frequency-response measurement (needs ≥ 3 verified sweep steps). Resonance is not calculated.", "Run a verified stepped-sine sweep."));
+  const response = validatedResponses(v, st, exp).filter((s) => new Set(s.points.map((p) => p.freq)).size >= 3);
+  if (response.length) {
+    const summary = response.map((s) => { const best = s.points.reduce((a, b) => b.rms > a.rms ? b : a); return `S${s.id}: ${s.points.length} verified steps, maximum RMS ${num(best.rms)} ${unit} at ${best.freq} Hz`; }).join("; ");
+    out.push({ parameter: "Resonance (frequency response)", facts: summary, explanation: "The maximum observed sweep response is a candidate of the measured head/mounting/transducer system, not a confirmed tissue resonance. Boundary maxima may require a wider in-band sweep.", alternatives: "Actuator output and contact force may vary with frequency; a maximum may originate in the actuator.", limitations: "Step spacing limits accuracy. No independent actuator-output reference or repeatability uncertainty was measured.", furtherTesting: "Repeat a finer sweep around an interior maximum and record an independent source reference.", confidence: "Low" });
+    out.push({ parameter: "Frequency response", facts: response.map((s) => `S${s.id}: ${s.points.map((p) => `${p.freq} Hz → ${num(p.rms)} ${unit}`).join(", ")}`).join("; "), explanation: "This is an RMS-versus-excitation response, not a normalized transfer function. Differences can reflect both the source and measurement coupling.", alternatives: "Nonuniform source output or motion during a step.", limitations: "Only operator/firmware-verified, fully recorded steps within the validated band are included.", furtherTesting: "Repeat each step and measure source amplitude to form a transfer function.", confidence: "Moderate" });
+  } else {
+    out.push(insufficient("Resonance (frequency response)", "No valid frequency response with at least three distinct verified in-band steps. Resonance is not calculated.", "Run a verified in-band sweep with a full FFT window per step."));
+    out.push(insufficient("Frequency response", "Fewer than three distinct, verified, fully recorded in-band steps.", "Document excitation and step intervals; record complete response windows."));
+  }
 
-  // Damping
-  if (exp?.decayStartMs != null && u.length) {
-    const d = u.map((s) => ({ s, d: dampingEstimate(s.t, s.processed, exp.decayStartMs!) })).filter((x) => x.d.ok) as { s: SensorAnalysis; d: { ok: true; zeta: number; r2: number } }[];
-    if (d.length) out.push({ parameter: "Damping behaviour", facts: d.map((x) => `S${x.s.id} ζ = ${x.d.zeta.toFixed(4)} (R² ${x.d.r2.toFixed(2)})`).join("; "),
-      explanation: "Estimated from logarithmic decrement of the documented free-decay interval.", alternatives: "Low R² indicates non-exponential decay or noise-dominated peaks.",
-      limitations: "Single decay event; sequential sampling.", furtherTesting: "Repeat impulse tests (≥ 5) and average.", confidence: d.every((x) => x.d.r2 > 0.9) && d.length >= 2 ? "Moderate" : "Low" });
-    else out.push(none("Damping behaviour", "Decay interval documented but no sensor gave a valid exponential fit.", "Repeat with a clean impulse/tap excitation."));
-  } else out.push(none("Damping behaviour", "No documented free-decay interval. Damping is not calculated.", "Record an impulse/tap response and mark the decay start."));
+  const decayStart = exp?.decayStartMs;
+  const decaySensors = v.spectral.filter((s) => decayStart != null && s.t[0] <= decayStart && s.t[s.t.length - 1] > decayStart);
+  const damping = decayStart == null ? [] : decaySensors.flatMap((s) => {
+    const d = dampingEstimate(s.t, s.processed, decayStart);
+    return d.ok && Number.isFinite(d.zeta) && d.fd <= v.validMaxHz ? [{ s, d }] : [];
+  });
+  if (damping.length) out.push({ parameter: "Damping behaviour", facts: damping.map(({ s, d }) => `S${s.id} zeta ${d.zeta.toFixed(4)}, log decrement ${d.delta.toFixed(4)}, R² ${d.r2.toFixed(3)}`).join("; "), explanation: "The documented free-decay interval passed the existing DSP exponential-envelope checks. Damping is an estimate of this setup, not a tissue-specific property.", alternatives: "Mounting/transducer decay or multiple modes may affect the envelope.", limitations: "A recorded decay-start annotation is required; driven steady oscillation is not a free-decay measurement.", furtherTesting: "Repeat clean impulse responses after removing drive; verify the envelope and repeatability.", confidence: "Low" });
+  else out.push(insufficient("Damping behaviour", decayStart == null ? "No documented free-decay interval — damping not calculated." : "The documented interval did not pass quality, bandwidth or exponential-decay checks.", "Record a clean free decay after excitation stops and mark its start."));
 
-  // Attenuation
-  const ref = sensors[st.referenceSensor - 1];
-  const others = u.filter((s) => s.id !== ref.id);
-  if (u.includes(ref) && others.length) out.push({ parameter: "Attenuation", facts: others.map((s) => `S${s.id} ${attenuationDb(ref.rmsVib, s.rmsVib).toFixed(2)} dB re S${ref.id}`).join("; "),
-    explanation: "Positive dB = lower amplitude than the reference sensor.", alternatives: "Differences in coupling rather than propagation loss.",
-    limitations: `Relative to S${ref.id}, not to the source.`, furtherTesting: "Use a REF sensor at the transducer and a baseline recording.", confidence: conf(others.length + 1, good) === "High" ? "Moderate" : "Low" });
-  else out.push(none("Attenuation", `Reference sensor S${ref.id} has no valid data.`, "Ensure the reference sensor records valid data."));
+  const ref = sensors.find((s) => s.id === st.referenceSensor);
+  const others = ref ? u.filter((s) => s.id !== ref.id && s.rmsVib > 0) : [];
+  if (ref && u.includes(ref) && ref.rmsVib > 0 && others.length && v.comparable) out.push({ parameter: "Attenuation", facts: others.map((s) => `S${s.id} ${attenuationDb(ref.rmsVib, s.rmsVib).toFixed(2)} dB re S${ref.id}`).join("; "), explanation: "Positive attenuation means a lower broadband RMS than the reference; negative attenuation means a higher response.", alternatives: "Coupling and source-distance differences may explain RMS ratios without propagation loss.", limitations: `20 log10(A_ref/A_sensor), relative to S${ref.id}, NOT to the source. No distance-dependent attenuation or noise-floor correction is inferred.`, furtherTesting: "Use an excitation-off baseline, a source reference and verified sensor distances for frequency-specific attenuation.", confidence: "Low" });
+  else out.push(insufficient("Attenuation", "A positive reference/response RMS and matched, valid intervals are required.", "Record matched intervals on the reference and comparison sensors."));
 
-  // Symmetry
-  const [a, b] = st.msiPair, A = sensors[a - 1], B = sensors[b - 1];
-  const m = msi(A.rmsVib, B.rmsVib);
-  if (u.includes(A) && u.includes(B) && isFinite(m)) out.push({ parameter: "Mechanical symmetry (MSI)", facts: `MSI S${a}/S${b} = ${m.toFixed(3)} (1 = equal RMS).`,
-    explanation: m < 0.8 ? "Notable left/right RMS difference. Possible technical reasons: asymmetric placement or contact." : "Left/right RMS responses are similar.", alternatives: "Unequal distance to the transducer.",
-    limitations: "Project-defined metric; no reference range exists. Valid only for mirror-image placement.", furtherTesting: "Swap sensors between sides and repeat.", confidence: good ? "Moderate" : "Low" });
-  else out.push(none("Mechanical symmetry (MSI)", `S${a} or S${b} lacks valid data.`, "Record valid data on both mirror sensors."));
-
-  // Frequency response
-  if (!(steps.length >= 3)) out.push(none("Frequency response", "No verified excitation steps; a frequency response cannot be calculated.", "Run a verified sweep."));
-  else out.push({ ...out.find((f) => f.parameter.startsWith("Resonance"))!, parameter: "Frequency response" });
+  const [a, b] = st.msiPair, A = sensors.find((s) => s.id === a), B = sensors.find((s) => s.id === b);
+  const m = A && B ? msi(A.rmsVib, B.rmsVib) : NaN;
+  if (A && B && a !== b && u.includes(A) && u.includes(B) && v.comparable && Number.isFinite(m)) out.push({ parameter: "Mechanical symmetry (MSI)", facts: `S${a} RMS ${num(A.rmsVib)} ${unit}; S${b} RMS ${num(B.rmsVib)} ${unit}; MSI ${m.toFixed(3)} (${(m * 100).toFixed(1)}%).`, explanation: `MSI = 1 - |A-B|/(A+B). Equality is 1; the observed relative RMS difference is ${((1 - m) * 100).toFixed(1)}%. No "normal", "high" or "abnormal" range is assigned.`, alternatives: "Unequal placement, coupling or distance to the source can produce a difference.", limitations: "Project-defined, non-clinical index. Meaningful only for verified mirror-image placement; anatomical symmetry was not measured.", furtherTesting: "Verify mirror placement, swap sensors between sides and repeat.", confidence: "Low" });
+  else out.push(insufficient("Mechanical symmetry (MSI)", "Two distinct, valid mirror-pair sensors with matched intervals and nonzero combined RMS are required.", "Record both sensors over the same interval and verify mirror placement."));
   return out;
 }
 
-export function overallConfidence(f: Finding[]): Confidence {
-  const avail = f.filter((x) => x.confidence !== "Insufficient Data");
-  if (!avail.length) return "Insufficient Data";
-  if (avail.some((x) => x.confidence === "Low") || avail.length < f.length / 2) return "Low";
-  return avail.every((x) => x.confidence === "High") ? "High" : "Moderate";
+export function overallConfidence(findings: Finding[]): Confidence {
+  const available = findings.filter((f) => f.confidence !== "Insufficient Data");
+  if (!available.length) return "Insufficient Data";
+  if (available.some((f) => f.confidence === "Low") || available.length < findings.length) return "Low";
+  return available.every((f) => f.confidence === "High") ? "High" : "Moderate";
 }
 
-/** Timed, fresh analysis run from the stored samples, used by report generation. */
 export function runTimedAnalysis(samples: Sample[], st: Settings, exp: Experiment, unit: string) {
   const analysisStart = Date.now();
-  const cal = exp.calibration?.applied ? exp.calibration.offsets : undefined;
-  const sensors = analyseDataset(samples, st, "res", exp.sensorLabels ?? st.sensorLabels, cal);
+  const perfStart = performance.now();
+  const sensors = analyseDataset(samples, st, "res", exp.sensorLabels ?? st.sensorLabels, exp.calibration?.applied ? exp.calibration.offsets : undefined);
   const validation = validateData(sensors, st, exp);
   const findings = interpret(sensors, st, exp, unit, validation);
-  return { sensors, validation, findings, analysisStart, analysisEnd: Date.now() };
+  const durationMs = performance.now() - perfStart;
+  return { sensors, validation, findings, analysisStart, analysisEnd: Date.now(), durationMs };
 }

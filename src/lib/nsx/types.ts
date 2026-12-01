@@ -57,6 +57,7 @@ export interface Experiment {
   acquisitionProtocol?: { columns: string; delimiter: string; inputUnit: "g" | "ms2"; timestampUnit: "ms" | "us" | "s"; sensorIdBase: 0 | 1; timestampSource: "device"; storedUnit: "g"; firmware: string | null };
   skull?: SkullRecord;
   patient?: PatientDetails;
+  sensorBandwidthHz?: number; // Operator-confirmed MPU6050 DLPF bandwidth (not inferred from sample rate).
   acquisitionEvents?: { at: string; action: "start" | "pause" | "resume" | "stop" }[];
 }
 
