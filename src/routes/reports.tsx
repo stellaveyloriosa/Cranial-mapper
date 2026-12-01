@@ -9,6 +9,7 @@ import { unitLabel } from "@/lib/nsx/dsp";
 import { head } from "@/lib/nsx/head";
 import { download, downloadDataUrl, downloadXlsx, fname, rawCsv, toCsv } from "@/lib/nsx/io";
 import { experimentJson, experimentSheets } from "@/lib/nsx/exports";
+import { runTimedAnalysis } from "@/lib/nsx/interpretation";
 import { svgToPng } from "./map";
 
 export const Route = createFileRoute("/reports")({
@@ -33,7 +34,12 @@ function Reports() {
   const pdf = () => run("PDF report", async () => {
     const { buildReport } = await import("@/lib/nsx/report");
     const png = await svgToPng("nsx-report-map").catch(() => null);
-    const doc = buildReport(exp, sensors, st, source, unit, png);
+    const analysis = runTimedAnalysis(samples, st, exp, unit);
+    const doc = buildReport({
+      exp, sensors: analysis.sensors, st, source, unit, mapPng: png,
+      findings: analysis.findings, validation: analysis.validation,
+      timing: { analysisStart: analysis.analysisStart, analysisEnd: analysis.analysisEnd, reportAt: Date.now() },
+    });
     download(fname(exp, "Report", "pdf"), doc.output("blob"), "application/pdf");
   });
   const files: [string, () => unknown][] = [

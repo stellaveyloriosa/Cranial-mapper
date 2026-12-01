@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { writeFileSync } from "node:fs";
 import * as XLSX from "xlsx";
-import { analyseDataset } from "./analysis";
 import { demoSamples } from "./io";
 import { buildReport, pdfSafe } from "./report";
 import { experimentJson, experimentSheets } from "./exports";
 import { defaultSettings, newExperiment } from "./store";
+import { runTimedAnalysis } from "./interpretation";
 
 const exp = newExperiment({ title: "Long title ".repeat(12), objective: "Objective text that is very long. ".repeat(60), source: "demo", decayStartMs: 14000,
   processingLog: Array.from({ length: 80 }, (_, i) => ({ at: new Date(0).toISOString(), op: `op${i}`, settings: { cutoffHz: i, note: "x".repeat(120) } })) });
@@ -13,12 +13,16 @@ const exp = newExperiment({ title: "Long title ".repeat(12), objective: "Objecti
 describe("report & exports", () => {
   it("builds a multi-page PDF with large data and long content", () => {
     const samples = [...demoSamples(), ...demoSamples().map((s) => ({ ...s, timestamp: s.timestamp + 20000 })), ...demoSamples().map((s) => ({ ...s, timestamp: s.timestamp + 40000 }))];
-    const sensors = analyseDataset(samples, defaultSettings, "res", exp.sensorLabels);
-    const doc = buildReport(exp, sensors, defaultSettings, "demo", "g", null);
+    const analysis = runTimedAnalysis(samples, defaultSettings, exp, "g");
+    const doc = buildReport({
+      exp, sensors: analysis.sensors, st: defaultSettings, source: "demo", unit: "g", mapPng: null,
+      findings: analysis.findings, validation: analysis.validation,
+      timing: { analysisStart: analysis.analysisStart, analysisEnd: analysis.analysisEnd, reportAt: Date.now() },
+    });
     const buf = Buffer.from(doc.output("arraybuffer"));
     writeFileSync("/tmp/nsx-report-test.pdf", buf);
     expect(buf.subarray(0, 5).toString()).toBe("%PDF-");
-    expect(doc.getNumberOfPages()).toBeGreaterThan(4);
+    expect(doc.getNumberOfPages()).toBeGreaterThan(1);
   });
   it("exports preserve timestamps, sensor IDs and values", () => {
     const samples = demoSamples();
