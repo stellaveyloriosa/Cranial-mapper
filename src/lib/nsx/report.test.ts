@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { writeFileSync } from "node:fs";
 import * as XLSX from "xlsx";
 import { demoSamples } from "./io";
-import { buildReport, pdfSafe } from "./report";
+import { buildReport, pdfSafe, reportMeasurements, type ReportInput } from "./report";
 import { experimentJson, experimentSheets } from "./exports";
 import { defaultSettings, newExperiment } from "./store";
 import { runTimedAnalysis } from "./interpretation";
@@ -11,7 +11,30 @@ const exp = newExperiment({ title: "Long title ".repeat(12), objective: "Objecti
   processingLog: Array.from({ length: 80 }, (_, i) => ({ at: new Date(0).toISOString(), op: `op${i}`, settings: { cutoffHz: i, note: "x".repeat(120) } })) });
 
 describe("report & exports", () => {
-  it("builds a multi-page PDF with large data and long content", () => {
+  const inputFor = (samples: ReturnType<typeof demoSamples>): ReportInput => {
+    const analysis = runTimedAnalysis(samples, defaultSettings, exp, "g");
+    return { exp, sensors: analysis.sensors, st: defaultSettings, source: "demo", unit: "g", mapPng: null,
+      findings: analysis.findings, validation: analysis.validation,
+      timing: { analysisStart: analysis.analysisStart, analysisEnd: analysis.analysisEnd, reportAt: Date.now() } };
+  };
+  it("withholds RF without a valid sweep instead of substituting an FFT peak", () => {
+    expect(reportMeasurements(inputFor(demoSamples())).resonances).toEqual([]);
+  });
+  it("withholds unavailable measurements for an empty recording", () => {
+    const values = reportMeasurements(inputFor([]));
+    expect(values.peak).toBeNull();
+    expect(values.symmetry).toBeNull();
+    expect(values.attenuation).toEqual([]);
+    expect(buildReport(inputFor([])).getNumberOfPages()).toBe(1);
+  });
+  it("uses the actual valid peak and RMS symmetry values", () => {
+    const input = inputFor(demoSamples());
+    const actual = reportMeasurements(input);
+    expect(actual.peak).toBe(Math.max(...input.validation.usable.map((s) => s.peak)));
+    const a = input.sensors[0].rmsVib, b = input.sensors[1].rmsVib;
+    expect(actual.symmetry).toBeCloseTo(1 - Math.abs(a - b) / (a + b), 10);
+  });
+  it("keeps large data and long metadata in a single-page PDF", () => {
     const samples = [...demoSamples(), ...demoSamples().map((s) => ({ ...s, timestamp: s.timestamp + 20000 })), ...demoSamples().map((s) => ({ ...s, timestamp: s.timestamp + 40000 }))];
     const analysis = runTimedAnalysis(samples, defaultSettings, exp, "g");
     const doc = buildReport({
@@ -22,7 +45,7 @@ describe("report & exports", () => {
     const buf = Buffer.from(doc.output("arraybuffer"));
     writeFileSync("/tmp/nsx-report-test.pdf", buf);
     expect(buf.subarray(0, 5).toString()).toBe("%PDF-");
-    expect(doc.getNumberOfPages()).toBeGreaterThan(1);
+    expect(doc.getNumberOfPages()).toBe(1);
   });
   it("exports preserve timestamps, sensor IDs and values", () => {
     const samples = demoSamples();
