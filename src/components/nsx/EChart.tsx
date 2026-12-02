@@ -48,7 +48,7 @@ function withDefaults(o: any): EChartsOption {
     grid: { left: 56, right: 20, top: 48, bottom: 56, ...(o.grid as object) },
     tooltip: { trigger: "axis", ...(o.tooltip as object) },
     legend: { top: 4, left: 8, textStyle: { fontSize: 10, color: fg }, ...(o.legend as object) },
-    toolbox: { right: 8, top: 0, itemSize: 12, feature: { dataZoom: {}, restore: {}, saveAsImage: { name: "CranialMapper_chart", pixelRatio: 2, backgroundColor: "#fff" } } },
+    toolbox: { right: 8, top: 0, itemSize: 12, feature: { dataZoom: {}, restore: {}, saveAsImage: { name: "Cranial Mapper_chart", pixelRatio: 2, backgroundColor: "#fff" } } },
     dataZoom: o.dataZoom ?? [{ type: "inside" }, { type: "slider", height: 14, bottom: 6 }],
     ...o,
     xAxis: fix(o.xAxis) as EChartsOption["xAxis"],

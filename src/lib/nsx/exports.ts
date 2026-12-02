@@ -8,6 +8,8 @@ const meta = (e: Experiment) => ({ id: e.id, title: e.title, source: e.source, c
 /** Machine-readable experiment export keeping raw, calibration, processed and derived layers separate. */
 export function experimentJson(e: Experiment, samples: Sample[], sensors?: SensorAnalysis[], st?: Settings) {
   return JSON.stringify({
+    application: "Cranial Mapper",
+    // Legacy schema identifier, not a product name; retain for existing export readers.
     format: "NeuroSenseX/experiment@1", exportedAt: new Date().toISOString(),
     experiment: meta(e), acquisitionProtocol: e.acquisitionProtocol ?? null, acquisitionEvents: e.acquisitionEvents ?? [],
     calibration: e.calibration, sweepSteps: e.sweepSteps, decayStartMs: e.decayStartMs, processingLog: e.processingLog,
