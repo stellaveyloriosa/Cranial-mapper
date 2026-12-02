@@ -10,7 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Architecture
-- NeuroSense-X runs fully in the browser (no backend): state in `src/lib/nsx/store.ts`, experiments/datasets in IndexedDB, settings in localStorage — keeps the app usable offline and lets a FastAPI backend be added later.
+- Cranial Mapper runs fully in the browser (no backend): state in `src/lib/nsx/store.ts`, experiments/datasets in IndexedDB, settings in localStorage — keeps the app usable offline and lets a FastAPI backend be added later.
 - All signal math lives in `src/lib/nsx/dsp.ts` with tests in `dsp.test.ts` — single, verifiable source for scientific calculations.
 - Raw samples are stored in g and never mutated; processing always derives copies — preserves raw data integrity.
 - Canonical samples use timestamp (device milliseconds) and sensorId (1–3); parser.ts owns the streaming protocol and CSV/serial validation, with explicit column-unit precedence and configured ID-base normalization — prevents competing interpretations. The downloadable Arduino sketch is imported from src/firmware as raw text so display and download cannot diverge.

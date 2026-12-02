@@ -62,4 +62,9 @@ describe("report & exports", () => {
   it("maps unsupported PDF glyphs to readable text", () => {
     expect(pdfSafe("ζ=δ/√(4π²)")).toBe("zeta=delta/sqrt(4pi^2)");
   });
+  it("prints the product name as Cranial Mapper and never the legacy name", () => {
+    const text = Buffer.from(buildReport(inputFor(demoSamples())).output("arraybuffer")).toString("latin1");
+    expect(text).toContain("Cranial Mapper");
+    expect(/neurosense/i.test(text)).toBe(false);
+  });
 });
